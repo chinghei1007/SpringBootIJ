@@ -1,0 +1,386 @@
+{
+  "batch": 2,
+  "timestamp": "2026-12-09T07:19:55Z",
+  "title": "Entity and Schema Review — Batch 2",
+  "source": "Current entity files, schema, Maven compile, Jakarta Persistence and Lombok documentation",
+  "records": [
+    {
+      "record_id": 1,
+      "batch": 2,
+      "category": "User and roles",
+      "problem": "`User.java` does not compile: `@Enumerated` is applied to the nested enum declaration, and the entity has no `role` field for the required `users.role` column.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Understand the error",
+          "fix": "`@Enumerated` applies to an enum-valued field or property, not to the enum declaration. A nested enum is valid Java; a separate UserRole.java is optional."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Add the persistent value",
+          "fix": "Declare a `UserRole role` field in `User` and put `@Enumerated(EnumType.STRING)` on that field. Its values must match the database role values."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Compare a complete file",
+          "fix": "The complete-file example below includes the role change and the timestamp approach from problem 2. It is an example for you to apply; the Java source has not been changed automatically."
+        }
+      ],
+      "markdown": "Compiler evidence: `./mvnw -DskipTests compile` reports \"annotation interface not applicable to this kind of declaration\" at User.java. [Jakarta Enumerated API](https://jakarta.ee/specifications/persistence/4.0/apidocs/jakarta.persistence/jakarta/persistence/enumerated). Batch 1 is historical; this reflects the current code.",
+      "code_snippets": [
+        {
+          "title": "Current error",
+          "file": "src/main/java/com/example/springbootij/entity/User.java",
+          "placement": "Existing enum declaration near the end of User.java.",
+          "kind": "excerpt",
+          "code": "@Enumerated(EnumType.STRING)\npublic enum UserRole { ADMIN, TEACHER, STUDENT };"
+        },
+        {
+          "title": "Example corrected User.java",
+          "file": "src/main/java/com/example/springbootij/entity/User.java",
+          "placement": "Complete replacement example; review it before replacing your existing file.",
+          "kind": "full_file",
+          "code": "package com.example.springbootij.entity;\n\nimport jakarta.persistence.*;\nimport lombok.AccessLevel;\nimport lombok.Getter;\nimport lombok.NoArgsConstructor;\nimport lombok.Setter;\n\nimport java.time.LocalDateTime;\n\n@Entity\n@Table(name = \"users\")\n@Getter\n@NoArgsConstructor(access = AccessLevel.PROTECTED)\npublic class User {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Setter\n    @Column(name = \"username\", nullable = false, unique = true, length = 100)\n    private String username;\n\n    @Setter\n    @Column(name = \"password_hash\", nullable = false, length = 255)\n    private String passwordHash;\n\n    @Setter\n    @Enumerated(EnumType.STRING)\n    @Column(name = \"role\", nullable = false)\n    private UserRole role;\n\n    // The database supplies this column's CURRENT_TIMESTAMP default.\n    @Column(name = \"created_at\", nullable = false, insertable = false, updatable = false)\n    private LocalDateTime createdAt;\n\n    public User(String username, String passwordHash, UserRole role) {\n        this.username = username;\n        this.passwordHash = passwordHash;\n        this.role = role;\n    }\n\n    public enum UserRole { ADMIN, TEACHER, STUDENT }\n}"
+        }
+      ]
+    },
+    {
+      "record_id": 2,
+      "batch": 2,
+      "category": "User and roles",
+      "problem": "`User.createdAt` is `java.sql.Time`, but `users.created_at` is a timestamp with both date and time. The current entity also sends a value for a non-null database-defaulted column unless configured otherwise.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Choose ownership",
+          "fix": "The example in problem 1 lets MySQL supply CURRENT_TIMESTAMP. Map a date-and-time Java type, make the column non-insertable and non-updatable, and do not set it through normal application code."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Read it after insertion",
+          "fix": "A database-generated value might not immediately be populated on the Java object. Refresh/reload it after saving if the application needs the value immediately; select and test a consistent timezone policy."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Keep the mapping consistent",
+          "fix": "Alternatively generate the value in application code before insert, but then explicitly set it on every creation path instead of relying on the database default."
+        }
+      ],
+      "markdown": "The full replacement example in problem 1 uses `LocalDateTime` and a database default. Date/time and timezone policy need to be chosen consistently for the JDBC connection and database."
+    },
+    {
+      "record_id": 3,
+      "batch": 2,
+      "category": "Question types",
+      "problem": "`Question.questionType` uses `@Enumerated`, but `QuestionType` is a normal wrapper class with a nested enum; it is not an enum field and is not a JPA entity. The updated schema instead stores types in `question_types`.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Choose the model",
+          "fix": "For a fixed Java-only set, a Java enum stored as text is enough. Your preference is database lookup data, so this batch chooses a table-backed entity; these are two alternatives, not annotations to combine."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Exercise: build the entity",
+          "fix": "In `src/main/java/com/example/springbootij/entity/QuestionType.java`, replace the wrapper with an entity for `question_types`. Map its generated Long id, unique code and non-null label; include getters and setters for the code and label, and a JPA no-argument constructor. Use the exact names and lengths in the schema."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Exercise: connect Question",
+          "fix": "In `Question.java`, replace `@Enumerated` with a many-to-one relationship to the QuestionType entity through the non-null `question_type_id` column. Many questions may use the same type. Do not cascade removal from a question to the shared lookup row."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Use existing lookup rows",
+          "fix": "Create a repository or query that finds an existing type by its unique code. Resolve the row when creating a question instead of constructing a new lookup row or assuming generated numeric IDs. Fetch timing depends on the mapping and when the object is accessed."
+        }
+      ],
+      "markdown": "The schema seeds SINGLE_CHOICE, MULTIPLE_CHOICE, TEXT and RATING. Data-driven rows still need application/UI logic that understands each code. Try writing the entity and repository yourself; the complete answer is deferred to a later batch. This table-based decision supersedes batch 1 problems 6 and 7. [Jakarta ManyToOne](https://jakarta.ee/specifications/persistence/4.0/apidocs/jakarta.persistence/jakarta/persistence/ManyToOne.html)."
+    },
+    {
+      "record_id": 4,
+      "batch": 2,
+      "category": "Departments",
+      "problem": "`Department` has no explicit table name, while the updated schema uses `departments`; the earlier schema had neither the table nor the join table that Teacher intends to use.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Inspect the new tables",
+          "fix": "`departments.id` is the numeric primary key; `departments.department_id` is a separate, unique human-facing code. `teacher_department.department_id` points to the numeric primary key, not that code."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Exercise: align Department",
+          "fix": "In `Department.java`, explicitly map `departments`, keep the generated numeric id and map the code and label with the nullability, uniqueness and lengths in the SQL."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Exercise: connect teachers",
+          "fix": "Use the composite-key `teacher_department` table for the many-to-many relationship. Make Teacher the owning side; an inverse collection on Department is optional, not mandatory. Do not cascade removal from a teacher to shared department records."
+        }
+      ],
+      "markdown": "The join table assumes a teacher may belong to several departments and a department to several teachers, as suggested by the current Teacher class. If the business rule is one department per teacher, this schema choice should change. Write the Java mapping yourself; the complete answer is deferred to a later batch."
+    },
+    {
+      "record_id": 5,
+      "batch": 2,
+      "category": "Teacher and classes",
+      "problem": "`Teacher` contains a self-referential `teacher` mapping with `mappedBy = \"teacher_id\"`, and its department mapping declares both `mappedBy` and `@JoinTable`.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Remove the unrelated self-reference",
+          "fix": "The existing schema gives a Teacher a User profile, not a one-to-one link from Teacher to another Teacher. Remove the self-reference unless a distinct business rule calls for it."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Fix relationship ownership",
+          "fix": "A `mappedBy` value is a Java relationship field on the owning side, not a SQL column. The owning side defines the join table; do not put `mappedBy` on that same side."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Align the user link",
+          "fix": "Map `user_id` exactly and enforce the existing non-null, unique one-to-one relationship in the Java mapping as well as the database. Rename `Id` to `id` for conventional Java naming."
+        }
+      ],
+      "markdown": "Exercise: update `src/main/java/com/example/springbootij/entity/Teacher.java` yourself; a complete answer is deferred to a later batch. The schema links students to classes and classes to teachers; it does not require a direct teacher-to-student one-to-one mapping."
+    },
+    {
+      "record_id": 6,
+      "batch": 2,
+      "category": "Teacher and classes",
+      "problem": "`ClassGroup.teacherId` is declared as `Long` but annotated `@OneToOne`, and its join column is `id` rather than the schema’s nullable `teacher_id`.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Match cardinality",
+          "fix": "One teacher can lead multiple class groups in the current schema. Model the reference as many class groups to one Teacher; absence of a teacher is allowed."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Exercise: edit the field",
+          "fix": "In `ClassGroup.java`, replace the annotated scalar with a Teacher association using `teacher_id`. Keep the group’s own `id` as its independent primary key. Align the name column length with the SQL."
+        }
+      ],
+      "markdown": "JPA relationship annotations target entity associations; a scalar Long can instead map a column without a relationship annotation, but it would not provide a Teacher object. Try the entity association yourself; the full answer is deferred to a later batch."
+    },
+    {
+      "record_id": 7,
+      "batch": 2,
+      "category": "Student profiles",
+      "problem": "`Student` stores `userId` and `classGroupId` as scalar IDs. They can represent foreign keys, but they do not express or navigate the one-to-one User and optional many-to-one ClassGroup relationships in JPA.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Exercise: model the profile",
+          "fix": "In `Student.java`, map the non-null unique `user_id` as a one-to-one User relationship. The student id remains a separate generated id; it is not the same database key as user_id."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Exercise: model the class",
+          "fix": "Map nullable `class_group_id` as many-to-one ClassGroup if object navigation is desired. Do not also map writable scalar fields to the same columns."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Apply business rules separately",
+          "fix": "The foreign key does not guarantee that the referenced User has role STUDENT. Decide where to validate role/profile consistency; the database currently does not enforce it."
+        }
+      ],
+      "markdown": "Scalar foreign keys are not automatically wrong, but they require manual lookups and do not describe JPA associations. Write the mapping yourself; the complete answer is deferred to a later batch."
+    },
+    {
+      "record_id": 8,
+      "batch": 2,
+      "category": "Questions",
+      "problem": "`Question` leaves several required schema constraints implicit: `question_text`, `questionnaire_id` and `order_index` are non-null in SQL, but the current entity permits null values.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Align fields",
+          "fix": "In `Question.java`, mark the text and questionnaire relationship required and use the exact foreign key name. Choose how orderIndex gets a value before insertion."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Understand database defaults",
+          "fix": "The SQL default of 0 is used when the column is omitted (or DEFAULT is requested), not when Hibernate explicitly inserts NULL. An Integer field left null can therefore violate the constraint."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Keep both sides in sync",
+          "fix": "When adding a Question to a Questionnaire, set Question.questionnaire as well as updating the parent collection. The child owns the foreign key; changing only the inverse collection is insufficient."
+        }
+      ],
+      "markdown": "No uniqueness constraint currently prevents duplicate order_index values. Add a business rule or database constraint only if each question must have a unique position within its questionnaire."
+    },
+    {
+      "record_id": 9,
+      "batch": 2,
+      "category": "Questionnaires",
+      "problem": "`Questionnaire` omits `created_at`; its description has no TEXT mapping, and title and teacher do not express the schema’s non-null constraints.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Align the data columns",
+          "fix": "In `Questionnaire.java`, map the required title, nullable TEXT description, required teacher_id and created_at timestamp. Decide whether the database or the Java application supplies the timestamp; do not leave both expecting the other to set it."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Use an ID type intentionally",
+          "fix": "The primitive `long` id is legal, but `Long` represents an unsaved generated id as null and is often clearer for application logic and Spring Data."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Maintain the relationship",
+          "fix": "When creating a questionnaire, reference an existing Teacher. Do not assume a relationship annotation automatically inserts a missing teacher."
+        }
+      ],
+      "markdown": "The schema has a database default for created_at. If choosing the database-owned approach, problem 1 demonstrates one way to omit a column on insert and reload it after saving."
+    },
+    {
+      "record_id": 10,
+      "batch": 2,
+      "category": "Options and ownership",
+      "problem": "`QuestionOption` correctly points to its owning Question and maps required option text/value, but adding an option only to `Question.options` does not set the required `question_id`.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Exercise: maintain both sides",
+          "fix": "Create add/remove methods on Question that update both its collection and `option.question`. With orphanRemoval, removing an existing option from the collection schedules deletion; use that intentionally."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Validate by type",
+          "fix": "Require options for the appropriate choice codes, and decide whether text or rating questions allow options. Neither the JPA relationship nor current SQL enforces this rule."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Consider ordering",
+          "fix": "The schema has no option order field. Add one only if presentation order must be stable and independently controlled."
+        }
+      ],
+      "markdown": "QuestionOption itself has a valid `@ManyToOne` shape for the existing foreign key; the issue is how the two sides are used. The complete helper-method exercise can be checked in a later batch."
+    },
+    {
+      "record_id": 11,
+      "batch": 2,
+      "category": "Lombok and construction",
+      "problem": "The entities use `@Builder`, `@NoArgsConstructor` and `@AllArgsConstructor` together, but each solves a different problem; the class-level builders also ignore some initialized lists when the builder omits them.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "No-argument constructor",
+          "fix": "JPA needs a public or protected no-argument constructor for each entity. `@NoArgsConstructor(access = AccessLevel.PROTECTED)` is one way to generate it. It does not replace a constructor for normal application creation."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "All-argument constructor",
+          "fix": "`@AllArgsConstructor` generates a parameter for each eligible field. Use it only when such a constructor makes sense; on entities it can expose generated ids, timestamps and relationship lists that callers should not set freely."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Builder",
+          "fix": "`@Builder` is a convenient named construction API, useful when there are several optional inputs. It is not a JPA requirement and does not automatically protect invariants. A constructor or factory annotated with @Builder can expose only intended inputs."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Preserve initialized lists",
+          "fix": "For a class-level Lombok builder, initialized collection fields need `@Builder.Default` if omitted values should use the initializer. This applies to Question.options, Questionnaire.questions and Teacher.department in the current code. Keep both sides of relationships in sync after creation."
+        }
+      ],
+      "markdown": "Examples below are excerpts, not replacement files. Pick the annotations based on a class’s construction needs; do not add all three automatically. [Lombok constructors](https://projectlombok.org/features/constructor), [Lombok Builder](https://projectlombok.org/features/Builder), [Jakarta entity requirements](https://jakarta.ee/learn/docs/jakartaee-tutorial/current/persist/persistence-intro/persistence-intro.html).",
+      "code_snippets": [
+        {
+          "title": "JPA constructor",
+          "file": "src/main/java/com/example/springbootij/entity/Questionnaire.java",
+          "placement": "On the Questionnaire class, among its Lombok annotations; import lombok.AccessLevel.",
+          "kind": "excerpt",
+          "code": "@NoArgsConstructor(access = AccessLevel.PROTECTED)"
+        },
+        {
+          "title": "Builder collection default",
+          "file": "src/main/java/com/example/springbootij/entity/Questionnaire.java",
+          "placement": "Inside Questionnaire, replace the current questions field annotations and declaration; keep the class-level @Builder if you choose to use it.",
+          "kind": "excerpt",
+          "code": "@Builder.Default\n@OneToMany(mappedBy = \"questionnaire\", cascade = CascadeType.ALL, orphanRemoval = true)\n@OrderBy(\"orderIndex ASC\")\nprivate List<Question> questions = new ArrayList<>();"
+        }
+      ]
+    },
+    {
+      "record_id": 12,
+      "batch": 2,
+      "category": "Build and startup",
+      "problem": "The project does not currently compile: besides UserRole, `QuestionnaireService` refers to a missing `TeacherRepository`. Its final dependencies also need initialization once that type is available.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Exercise: create the repository",
+          "fix": "Create `src/main/java/com/example/springbootij/repository/TeacherRepository.java` as a Spring Data repository for Teacher with the correct id type. Import it in QuestionnaireService."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Initialize service dependencies",
+          "fix": "Use an explicit constructor or Lombok’s required-arguments constructor to initialize both final fields. Add a Spring service annotation only when this class is ready to be managed and injected."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Rebuild and continue",
+          "fix": "Run `./mvnw -DskipTests compile` again. Resolving compiler errors is a first step; JPA mapping and database configuration must also be valid before the application can start."
+        }
+      ],
+      "markdown": "The missing symbol and UserRole annotation error were observed by running the compiler. The uninitialized final fields are visible in the source and may surface after the missing type is resolved. Write the repository yourself; its full answer is deferred to a later batch."
+    },
+    {
+      "record_id": 13,
+      "batch": 2,
+      "category": "Schema and startup",
+      "problem": "The changed schema is a fresh-database reference, not a migration, and the current application properties do not configure a datasource or SQL initialization.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Understand what changed",
+          "fix": "The schema removes the old teachers.department text field, adds departments and teacher_department, replaces questions.question_type with question_type_id, and seeds four lookup rows. The Java entities are not yet aligned."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Protect existing data",
+          "fix": "Do not run this CREATE TABLE script over an existing database. For existing data, create a reviewed migration that populates the new lookup and join tables, maps old values and validates data before dropping old columns."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Choose initialization",
+          "fix": "The file is under `src/main/resources/static`, not the normal classpath root for Spring Boot schema initialization, and may be served as a static resource. Once mappings are complete, choose an explicit schema management strategy, configure a datasource, and run validation against the intended database."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Test against MySQL",
+          "fix": "Use a new disposable MySQL database to run the DDL, verify the four seeded type codes and foreign keys, then start the application with schema validation once mappings and configuration are complete."
+        }
+      ],
+      "markdown": "The file was updated on disk only; it was not executed against a database. Spring Boot defaults SQL initialization to embedded databases and supports explicit configuration for other databases. [Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html)."
+    },
+    {
+      "record_id": 14,
+      "batch": 2,
+      "category": "User and roles",
+      "problem": "The schema records `users.role` and separate Teacher/Student profile rows, but no database constraint ensures that the role agrees with the profile.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Choose the intended policy",
+          "fix": "Decide whether a user may have one role only, whether users can be both teacher and student, and whether a profile is required immediately for that role."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Enforce the chosen rule",
+          "fix": "Validate profile creation and role changes in the service layer and test the result. If stronger guarantees are required, revisit the schema design; a simple foreign key cannot compare the role value with the profile table."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Avoid exposing password hashes",
+          "fix": "The User entity has a passwordHash getter. If users are returned from a controller or logged, use a response DTO and avoid putting the hash in output; the getter itself is not proof of a current leak."
+        }
+      ],
+      "markdown": "This is a design decision, not a compiler error. The current enum supports one role value per user; the schema alone permits incompatible or multiple profile rows."
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "batch": 1,
+  "timestamp": "2026-12-08T12:52:00",
+  "title": "Entity Design and Relationship Review",
+  "source": "SpringBootIJ entity review conversation",
+  "records": [
+    {
+      "record_id": 1,
+      "batch": 1,
+      "category": "Identity and Enum",
+      "problem": "UserRole was written as an @Entity that wraps a private inner enum instead of being a plain enum.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Entity to enum conversion",
+          "fix": "Replace the UserRole entity with a plain Java enum and map the User.role field using @Enumerated(EnumType.STRING)."
+        }
+      ],
+      "code_snippet": "public enum UserRole { ADMIN, TEACHER, STUDENT }",
+      "code_snippet_marked_complete": true,
+      "markdown": "An enum cannot be a JPA entity. The correct pattern is a plain enum referenced via @Enumerated(EnumType.STRING)."
+    },
+    {
+      "record_id": 2,
+      "batch": 1,
+      "category": "User Entity",
+      "problem": "The User entity is incomplete: the id field is named Id, the createdAt mapping from the schema is missing, and there are no getters or setters.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Field naming",
+          "fix": "Rename the Id field to id."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Timestamp mapping",
+          "fix": "Map the createdAt field to the created_at column."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Accessors",
+          "fix": "Add getters and setters or Lombok annotations."
+        }
+      ],
+      "code_snippet": "@Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;",
+      "code_snippet_marked_complete": true,
+      "markdown": "Finish the identity fields before moving on to relationships."
+    },
+    {
+      "record_id": 3,
+      "batch": 1,
+      "category": "Teacher and Student Inheritance",
+      "problem": "Teacher extends User while also declaring its own generated @Id and a @OneToOne User user, and Student extends User but has an empty body. The one-to-one teacher to student relation should hang off the shared users identity.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Choose composition over inheritance",
+          "fix": "Make Teacher and Student standalone entities that own a @OneToOne User instead of extending User."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Teacher one-to-one mapping",
+          "fix": "Map Teacher.user with @OneToOne(fetch = FetchType.LAZY, optional = false) and @JoinColumn(name = \"user_id\", nullable = false, unique = true)."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Student one-to-one and class group mapping",
+          "fix": "Map Student.user the same way and add a @ManyToOne ClassGroup classGroup reference."
+        }
+      ],
+      "code_snippet": "@OneToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = \"user_id\", nullable = false, unique = true) private User user;",
+      "code_snippet_marked_complete": true,
+      "markdown": "Conceptually: User is the shared identity row, Teacher and Student are role profile rows with one-to-one links to it."
+    },
+    {
+      "record_id": 4,
+      "batch": 1,
+      "category": "Student Entity and ClassGroup",
+      "problem": "The Student entity is empty and the ClassGroup entity is missing even though the schema and Student relationship reference class groups.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Create ClassGroup entity",
+          "fix": "Create a ClassGroup entity mapped to the class_groups table with a name and a teacher reference."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Create Student profile",
+          "fix": "Add the @OneToOne User user mapping and the @ManyToOne ClassGroup classGroup mapping to Student."
+        }
+      ],
+      "code_snippet": "CREATE TABLE class_groups (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, teacher_id BIGINT, CONSTRAINT fk_class_groups_teacher FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE SET NULL);",
+      "code_snippet_marked_complete": true,
+      "markdown": "Without a ClassGroup entity the student to class group relationship cannot be mapped in JPA."
+    },
+    {
+      "record_id": 5,
+      "batch": 1,
+      "category": "Teacher to Department Many-to-Many",
+      "problem": "The Teacher to Department many-to-many used mappedBy = department_id which is invalid because mappedBy must reference the inverse property name and Department has no such collection.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Make Teacher the owning side",
+          "fix": "Use @ManyToMany with @JoinTable on Teacher pointing to teacher_id and department_id."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Add inverse side",
+          "fix": "Add a departments collection with mappedBy = departments on the Department side."
+        }
+      ],
+      "code_snippet": "@ManyToMany @JoinTable(name = \"teacher_department\", joinColumns = @JoinColumn(name = \"teacher_id\"), inverseJoinColumns = @JoinColumn(name = \"department_id\")) private List<Department> departments;",
+      "code_snippet_marked_complete": true,
+      "markdown": "Conceptually: teacher to department is many-to-many, so a join table teacher_department is needed."
+    },
+    {
+      "record_id": 6,
+      "batch": 1,
+      "category": "Questionnaire Question Type",
+      "problem": "QuestionType was implemented as an @Entity wrapping an inner enum with values LONG and SHORT instead of a plain enum of questionnaire answer types.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Replace entity with plain enum",
+          "fix": "Create a plain enum with SINGLE_CHOICE, MULTIPLE_CHOICE, TEXT and RATING values."
+        }
+      ],
+      "code_snippet": "public enum QuestionType { SINGLE_CHOICE, MULTIPLE_CHOICE, TEXT, RATING }",
+      "code_snippet_marked_complete": true,
+      "markdown": "Use a plain enum and @Enumerated(EnumType.STRING) on the Question field."
+    },
+    {
+      "record_id": 7,
+      "batch": 1,
+      "category": "Question Field Naming",
+      "problem": "The Question entity field was named questionsType which should be questionType.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Rename field",
+          "fix": "Rename questionsType to questionType and keep @Enumerated(EnumType.STRING)."
+        }
+      ],
+      "code_snippet": "@Enumerated(EnumType.STRING) private QuestionType questionType;",
+      "code_snippet_marked_complete": true,
+      "markdown": "Small naming fix but it matters for the mapping and for readability."
+    },
+    {
+      "record_id": 8,
+      "batch": 1,
+      "category": "Schema and Code Sync",
+      "problem": "Several gaps between entities, schema.sql and code: missing ClassGroup entity, missing TeacherRepository causing a compile error, schema.sql placed in static instead of resources, missing spring sql init settings, and drift between teachers.department column and the many-to-many design.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Create missing teacher repository",
+          "fix": "Create TeacherRepository extending JpaRepository."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Align schema and entities",
+          "fix": "Replace teachers.department column with teacher_department join table design and map users.created_at."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Fix sql init setup",
+          "fix": "Move schema.sql to src/main/resources and set spring.sql.init.mode and spring.jpa.hibernate.ddl-auto."
+        }
+      ],
+      "code_snippet": "CREATE TABLE class_groups (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, teacher_id BIGINT, CONSTRAINT fk_class_groups_teacher FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE SET NULL);",
+      "code_snippet_marked_complete": true,
+      "markdown": "Batch of structural fixes grouped by theme."
+    },
+    {
+      "record_id": 9,
+      "batch": 1,
+      "category": "User Entity",
+      "problem": "It is unclear in what circumstances getters and setters should be added to JPA entities such as User.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Add accessors for non JPA usage",
+          "fix": "Add getters and setters for fields that are read or written by services, controllers, validation and Thymeleaf templates; JPA can use field access when annotations sit on fields, but normal Java bean usage still expects accessors."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Expose read-only fields via getters only",
+          "fix": "Expose id and createdAt through getters only and keep them non-editable."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Choose Lombok or explicit accessors",
+          "fix": "Use Lombok @Getter/@Setter or explicit accessors consistently across all entities."
+        }
+      ],
+      "code_snippet": "@Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id; @Getter @Setter private String username; private LocalDateTime createdAt;",
+      "code_snippet_marked_complete": true,
+      "markdown": "Add getters and setters when the entity is used outside of JPA itself; JPA does not require them when annotations are on fields, but services, controllers, validation and templates need them."
+    }
+  ]
+}
