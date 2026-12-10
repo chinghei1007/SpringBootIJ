@@ -53,6 +53,7 @@ On screens up to 900px wide, selecting a record opens its detail and hides the l
 - `batch-01-entity-design-review.json` — Batch 1: all issues raised in this conversation, grouped into one batch.
 - `batch-02-entity-and-schema-review.json` — Batch 2: current findings, exercises, and the database-backed question-type design.
 - `batch-03-entity-to-controller-guide.json` — Batch 3: ordered lessons from entity mappings through repositories, services, controllers and tests.
+- `batch-04-repository-setup-guide.json` — Batch 4: repository setup, worked answers to the earlier exercises, and new query and testing practice.
 - `examples/relationship-proposal/` — standalone example entities for the proposed teacher, department, group and student relationships; these are not application source files.
 
 ## Batch file format
