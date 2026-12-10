@@ -1,0 +1,570 @@
+{
+  "batch": 3,
+  "kind": "guide",
+  "timestamp": "2026-12-10T04:26:09Z",
+  "title": "From Entities to Repositories and Controllers",
+  "source": "SpringBootIJ entity mappings and Spring Boot learning guide",
+  "records": [
+    {
+      "record_id": 1,
+      "batch": 3,
+      "category": "Start here",
+      "problem": "Follow one request from the controller to the database and back",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Picture the path",
+          "fix": "A client sends an HTTP request to a controller. The controller asks a service to carry out a use case. The service uses a repository. Spring Data JPA and Hibernate translate entity operations into database work."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Follow the return path",
+          "fix": "The repository returns entities or other query results to the service. The service prepares a response DTO; the controller returns it to the client. A simple app can call a repository from a controller, but a service becomes useful for rules and transactions."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Place getters and setters",
+          "fix": "Getters and setters let Java code read or change object properties. They do not route a request or query a database. JPA can also access mapped fields directly, as it does for the entities in this project."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Check yourself",
+          "fix": "Explain what each of these does: Controller, Service, Repository, Entity, SQL table. Which one sends the HTTP response? Which one declares access to stored questionnaires?"
+        }
+      ],
+      "markdown": "Read the remaining lessons in order. The repository and controller examples are teaching material; new repositories and controllers have not been implemented for you. [Spring Data core concepts](https://docs.spring.io/spring-data/jpa/reference/repositories/core-concepts.html)."
+    },
+    {
+      "record_id": 2,
+      "batch": 3,
+      "category": "Start here",
+      "problem": "Roadmap and remaining work from batches 1 and 2",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Completed mapping work",
+          "fix": "The current entities and reference schema describe users, profiles, departments, groups, questions, and relationships. Review the entity and relationship lessons before writing repository queries."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Batch 1 still open",
+          "fix": "Issue 8 is partly open: TeacherRepository is not yet written, and MySQL setup, schema initialization and an existing-data migration are not completed. The missing repository no longer breaks compilation because the unused reference was removed from the placeholder service."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Batch 2 still open",
+          "fix": "Issues 3_3, 12 and 15 include repository/query exercises. Issue 10 still needs rules for which question types require or permit options. Issue 13 covers MySQL setup, migration and MySQL verification. Issue 14 covers group/role consistency and password-safe responses."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Read statuses in context",
+          "fix": "Batches 1 and 2 retain historical findings; their review-status notes identify Resolved, Partly open, Open, Superseded or Reference. A historical fix instruction is not necessarily a task that still needs doing."
+        }
+      ],
+      "markdown": "After entities and relationships, study repository basics, then service transactions, controllers, DTOs, validation and tests. No database outside the test process was modified."
+    },
+    {
+      "record_id": 3,
+      "batch": 3,
+      "category": "Entities",
+      "problem": "An entity describes an object that maps to a database row",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Compare the names",
+          "fix": "Teacher.java maps to the teachers table. Its id identifies a teacher profile, and user_id links that profile to a users row. Teacher.id and User.id are separate values even when they happen to be equal."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Follow JPA metadata",
+          "fix": "@Entity makes the class persistent; @Table selects the table; @Id identifies the row; @GeneratedValue lets the database generate an identity. @Column describes ordinary fields; relationships use relationship annotations."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Learn from the schema",
+          "fix": "Compare Department.departmentId, the human-readable code, with Department.id, the numeric primary key. teacher_department.department_id refers to the numeric id, not the code."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Try it",
+          "fix": "Open the entities and schema side by side. For Question, identify which three fields are basic values and which two fields reference other entities."
+        }
+      ],
+      "markdown": "The alignment test uses Hibernate schema validation and exercises persisted relationships against a normalized copy of the SQL in H2 MySQL mode. This is not a MySQL integration test.",
+      "code_snippets": [
+        {
+          "title": "Entity to schema map",
+          "file": "src/main/resources/static/schema.sql",
+          "placement": "Teaching map of the current entities and SQL tables; this is a reference, not SQL to paste.",
+          "kind": "excerpt",
+          "code": "User                  -> users\nTeacher               -> teachers              (user_id -> users.id)\nDepartment            -> departments\nTeacher.departments   -> teacher_department    (teacher_id, department_id)\nUserGroup             -> user_groups\nUserGroupMembership   -> user_group_memberships (user_id, group_id, membership_role)\nStudent               -> students              (user_id, class_group_id)\nQuestionnaire         -> questionnaires        (teacher_id -> teachers.id)\nQuestion              -> questions             (questionnaire_id, question_type_id)\nQuestionType          -> question_types\nQuestionOption        -> question_options      (question_id -> questions.id)"
+        }
+      ]
+    },
+    {
+      "record_id": 4,
+      "batch": 3,
+      "category": "Entities",
+      "problem": "One-to-many and many-to-one: one class, many students",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Start from the rule",
+          "fix": "Each Student has one required classGroup. A UserGroup can have many students. In the database, students.class_group_id stores one user_groups.id per student."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Find the owner",
+          "fix": "Student.classGroup is @ManyToOne and has @JoinColumn(name = \"class_group_id\"). It owns the foreign key. UserGroup.students is @OneToMany(mappedBy = \"classGroup\"); mappedBy is the Java field name on Student."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Understand requiredness",
+          "fix": "The current design requires a class with optional=false and a NOT NULL column. A foreign key checks that a group exists, but does not check that its group_type is CLASS."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Try it",
+          "fix": "Draw two Student rows pointing to one UserGroup row. What changes if an unassigned student should be allowed?"
+        }
+      ],
+      "markdown": "In this direct foreign-key design no extra join table is needed. This is one-to-many, not many-to-many.",
+      "code_snippets": [
+        {
+          "title": "Owning side in Student",
+          "file": "src/main/java/com/example/springbootij/entity/Student.java",
+          "placement": "The classGroup field inside Student.java.",
+          "kind": "excerpt",
+          "code": "@ManyToOne(fetch = FetchType.LAZY, optional = false)\n@JoinColumn(name = \"class_group_id\", nullable = false)\nprivate UserGroup classGroup;"
+        },
+        {
+          "title": "Inverse side in UserGroup",
+          "file": "src/main/java/com/example/springbootij/entity/UserGroup.java",
+          "placement": "The students field inside UserGroup.java.",
+          "kind": "excerpt",
+          "code": "@Builder.Default\n@OneToMany(mappedBy = \"classGroup\")\nprivate List<Student> students = new ArrayList<>();"
+        }
+      ]
+    },
+    {
+      "record_id": 5,
+      "batch": 3,
+      "category": "Entities",
+      "problem": "Owning side, mappedBy and keeping both objects consistent",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Remember the foreign key",
+          "fix": "For the student/class example, Student owns the relationship because its table has class_group_id. Updating the student’s classGroup tells JPA which foreign key to write."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Read mappedBy literally",
+          "fix": "UserGroup.students says mappedBy = \"classGroup\" because classGroup is the name of the Java field in Student. It is not the SQL name class_group_id."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Use both sides carefully",
+          "fix": "If both sides are loaded in memory, set student.classGroup and maintain group.students too. Changing only the inverse collection may not update the database. Use a transaction when implementing the use case."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Try it",
+          "fix": "Questionnaire.questions uses mappedBy = \"questionnaire\". Find the owning field and the method that adds a question while setting that field."
+        }
+      ],
+      "markdown": "[Jakarta Persistence relationship ownership](https://jakarta.ee/learn/docs/jakartaee-tutorial/current/persist/persistence-intro/persistence-intro.html)."
+    },
+    {
+      "record_id": 6,
+      "batch": 3,
+      "category": "Entities",
+      "problem": "Many-to-many: teacher departments and the join table",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Start with the rule",
+          "fix": "A Teacher can have several Departments, and each Department can have several Teachers. One foreign key on teachers would limit a teacher to one department."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Read one row",
+          "fix": "teacher_department has teacher_id and department_id. A row (7, 17) means Teacher 7 belongs to Department 17. Its composite primary key prevents duplicate pairs."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Read the annotations",
+          "fix": "Teacher.departments owns the relationship. @JoinTable names teacher_department; joinColumns names teacher_id on the teacher side; inverseJoinColumns names department_id on the department side. Department.teachers uses mappedBy = \"departments\"."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Try it",
+          "fix": "Draw two teachers and two departments, with one teacher in both departments. Count the rows needed in teacher_department. Do not cascade deletes from a teacher to shared departments."
+        }
+      ],
+      "markdown": "These are actual entity excerpts; synchronize the owning and inverse collections in application code when managing the relationship.",
+      "code_snippets": [
+        {
+          "title": "Owning side in Teacher",
+          "file": "src/main/java/com/example/springbootij/entity/Teacher.java",
+          "placement": "The departments field inside Teacher.java.",
+          "kind": "excerpt",
+          "code": "@Builder.Default\n@ManyToMany\n@JoinTable(name = \"teacher_department\",\n        joinColumns = @JoinColumn(name = \"teacher_id\"),\n        inverseJoinColumns = @JoinColumn(name = \"department_id\"))\nprivate List<Department> departments = new ArrayList<>();"
+        },
+        {
+          "title": "Inverse side in Department",
+          "file": "src/main/java/com/example/springbootij/entity/Department.java",
+          "placement": "The teachers field inside Department.java.",
+          "kind": "excerpt",
+          "code": "@Builder.Default\n@ManyToMany(mappedBy = \"departments\")\nprivate List<Teacher> teachers = new ArrayList<>();"
+        }
+      ]
+    },
+    {
+      "record_id": 7,
+      "batch": 3,
+      "category": "Entities",
+      "problem": "When a relationship needs its own entity: class membership",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Inspect the table",
+          "fix": "user_group_memberships contains group_id, user_id and membership_role. The role belongs to the connection: the same user might be a TEACHER in one class and a TEACHING_ASSISTANT in another."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Follow the objects",
+          "fix": "UserGroupMembership has a many-to-one group and a many-to-one user. The two @Id fields form a composite key described by UserGroupMembershipId. A Teacher reaches these memberships through Teacher.user, whose id is stored in the link table."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Separate student classes",
+          "fix": "Student.classGroup is the source of truth for one class per student. The memberships table can still technically hold conflicting CLASS/STUDENT rows; reject them when implementing application rules."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Try it",
+          "fix": "Write the rows for one teacher in two classes, then identify whether each user_id comes from users.id or teachers.id."
+        }
+      ],
+      "markdown": "A bare many-to-many collection does not expose a per-link role. The project stores shared group memberships as an entity instead. The database also cannot verify that a student’s classGroup has group_type CLASS; this remains open."
+    },
+    {
+      "record_id": 8,
+      "batch": 3,
+      "category": "Entities",
+      "problem": "When can you skip a join table?",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "One-to-many",
+          "fix": "Use a foreign key on the many side when each child belongs to one parent: students.class_group_id points to one user_groups row, while a class can have many students."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Many-to-many",
+          "fix": "Use a join table when multiple independent rows on both sides need to connect: teacher_department can hold many combinations of teacher and department."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "A connection with its own data",
+          "fix": "Use an association entity when the link has fields of its own, such as user_group_memberships.membership_role. There is still a table; the entity gives the extra data a Java home."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Check yourself",
+          "fix": "If a teacher could belong to only one department, where could the foreign key go? What ability would be lost compared with teacher_department?"
+        }
+      ],
+      "markdown": "mappedBy does not eliminate a table or column by itself; it identifies the other Java field that owns an already defined relationship. A join table may also be used in other mapping cases, but it is not necessary for this direct one-to-many design."
+    },
+    {
+      "record_id": 9,
+      "batch": 3,
+      "category": "Entities",
+      "problem": "A shared question type: enum or database lookup?",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "One set, many questions",
+          "fix": "An enum is one Java definition of allowed constants. Each question would hold one selected value, and different question texts could both use TEXT."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "The selected project design",
+          "fix": "This project instead has a QuestionType entity and seeded question_types rows. Each questions.question_type_id points to a row; many questions can point to the same row. Question.questionType is @ManyToOne, not @Enumerated."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Compare the choices",
+          "fix": "An enum is a code-defined set and a new constant requires a code change. A lookup table stores codes and labels as data, but application/UI behavior still needs to understand each code."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Try it",
+          "fix": "Find QuestionType.code and Question.questionType. Where do the four initial type rows come from? Why should a new question use an existing row rather than insert another TEXT row?"
+        }
+      ],
+      "markdown": "The SQL seeds the values only when it is actually run on a fresh database; editing the file alone does not seed a database."
+    },
+    {
+      "record_id": 10,
+      "batch": 3,
+      "category": "Repositories",
+      "problem": "What a repository does—and does not do",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Role of a repository",
+          "fix": "A Spring Data repository is an interface used to save and query persistent data. Spring Data provides an implementation at runtime; it is not an HTTP route or a collection of entity getters."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Read the existing interface",
+          "fix": "QuestionnaireRepository extends JpaRepository<Questionnaire, Long>. Questionnaire is the entity type; Long is the type of Questionnaire.id. It already inherits methods such as save, findById and delete."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Understand the result",
+          "fix": "findById returns Optional<Questionnaire> because the row may not exist. The caller decides what to do when it is empty; do not assume every ID is present."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Try it",
+          "fix": "Open the existing interface and name two inherited operations that do not need to be declared again. Explain how its type arguments relate to Questionnaire."
+        }
+      ],
+      "markdown": "[Spring Data JPA reference](https://docs.spring.io/spring-data/jpa/reference/repositories/core-concepts.html).",
+      "code_snippets": [
+        {
+          "title": "Existing QuestionnaireRepository",
+          "file": "src/main/java/com/example/springbootij/repository/QuestionnaireRepository.java",
+          "placement": "Current complete repository file; read it, rather than creating a duplicate.",
+          "kind": "full_file",
+          "code": "package com.example.springbootij.repository;\n\nimport com.example.springbootij.entity.Questionnaire;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\nimport java.util.List;\n\npublic interface QuestionnaireRepository extends JpaRepository<Questionnaire, Long> {\n    List<Questionnaire> findByTeacherId(Long teacherId);\n    List<Questionnaire> findByTitleContaining(String keyword);\n}"
+        }
+      ]
+    },
+    {
+      "record_id": 11,
+      "batch": 3,
+      "category": "Repositories",
+      "problem": "How derived query names follow Java properties",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Break down a method",
+          "fix": "In findByTitleContaining(String keyword), Spring Data derives a query using Questionnaire.title. The parameter value supplies the search term; the property name is a Java field name."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Trace a relationship",
+          "fix": "findByTeacherId(Long teacherId) follows Questionnaire.teacher to Teacher.id. It looks for a teacher profile ID, not Teacher.user.id. Explicit nested-property notation such as Teacher_Id can make the traversal clearer."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Choose a result type",
+          "fix": "A collection query can return a List when many rows may match. A unique lookup can return Optional. For potentially large results, learn Pageable and stable sorting instead of loading everything."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Try it",
+          "fix": "What entity and property does findByTitleContaining search? If given a User ID instead of a Teacher ID, why could findByTeacherId return the wrong result or nothing?"
+        }
+      ],
+      "markdown": "[Spring Data query methods](https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html)."
+    },
+    {
+      "record_id": 12,
+      "batch": 3,
+      "category": "Repositories",
+      "problem": "Exercise: create and test a Teacher repository",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Create the file yourself",
+          "fix": "Create TeacherRepository.java under src/main/java/com/example/springbootij/repository, using the same package and interface style as QuestionnaireRepository."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Choose the type parameters",
+          "fix": "Extend the appropriate Spring Data JPA repository interface for the Teacher entity and the Java type of Teacher.id. Inherited save and findById do not need to be declared again."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Add one meaningful query",
+          "fix": "As a follow-up, design a query for a Teacher by the associated User.id. Make clear whether you pass a user ID or teacher ID and choose a result type that can represent not found."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Check your work",
+          "fix": "Compile and write an isolated repository test. Verify that a user ID and a teacher ID are not accidentally treated as interchangeable. Do not add a controller until this works."
+        }
+      ],
+      "markdown": "The repository is intentionally not implemented by this batch. TeacherRepository was removed as an unresolved field from the empty service so the current project can compile; add the dependency back through constructor injection when a service actually needs it.",
+      "code_snippets": [
+        {
+          "title": "Repository exercise scaffold",
+          "file": "src/main/java/com/example/springbootij/repository/TeacherRepository.java",
+          "placement": "New file for a future exercise; this scaffold is not currently implemented. Add imports and your lookup method yourself.",
+          "kind": "excerpt",
+          "code": "// In package com.example.springbootij.repository\npublic interface TeacherRepository extends JpaRepository<Teacher, Long> {\n    // Exercise: find a teacher using the associated User's ID.\n}"
+        }
+      ]
+    },
+    {
+      "record_id": 13,
+      "batch": 3,
+      "category": "Repositories",
+      "problem": "Exercise: retrieve an existing QuestionType",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Use the lookup table",
+          "fix": "The reference schema inserts four question_types rows into a newly initialized database. A question should refer to an existing row; creating a new TEXT row for every question would conflict with the unique code."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Design the repository",
+          "fix": "Create a QuestionType repository yourself and consider a unique lookup by code that returns Optional<QuestionType>. The code property is Java QuestionType.code."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Handle a missing type",
+          "fix": "When creating a question, a service should fetch the existing type and handle the case where it is absent. Never assume the generated numeric id is always 1 or another hard-coded value."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Check yourself",
+          "fix": "Why can two questions reference one QuestionType? What would happen if the schema seed SQL had not been run?"
+        }
+      ],
+      "markdown": "This is the remaining exercise from Batch 2 issue 3_3. No QuestionType repository has been added."
+    },
+    {
+      "record_id": 14,
+      "batch": 3,
+      "category": "Services",
+      "problem": "Use a service to coordinate a transaction and business rules",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Define the boundary",
+          "fix": "A service method represents a use case, such as creating a questionnaire. It can use repositories, check input relationships and coordinate changes in a transaction."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Walk through creation",
+          "fix": "Find the Teacher by its profile ID; find the requested QuestionType by code; construct the questionnaire and questions; use addQuestion and addOption to keep both sides of relationships consistent; save at the appropriate boundary."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Handle failures",
+          "fix": "Decide what should happen if a teacher or type is missing, a student points to a non-CLASS group, or a choice question has no options. These rules are not automatically enforced by the entity mappings."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Try it",
+          "fix": "Sketch the inputs, checks and repository calls for creating a questionnaire. Do not write the controller yet."
+        }
+      ],
+      "markdown": "QuestionnaireService is currently a plain placeholder with a QuestionnaireRepository constructor; it is not yet a Spring @Service and has no use cases. Do not expose entities or password hashes directly in API responses."
+    },
+    {
+      "record_id": 15,
+      "batch": 3,
+      "category": "Controllers",
+      "problem": "Controllers translate HTTP requests and responses",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Map the request",
+          "fix": "A @RestController and @RequestMapping describe HTTP endpoints. A GET path such as /questionnaires/{id} supplies an id through @PathVariable; the controller delegates the use case to a service."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Return a clear response",
+          "fix": "For an existing item, return a response DTO with only the fields needed by the client. For an unknown item, return an appropriate 404 response. The controller sends HTTP; it does not itself define the database table."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Use constructor injection",
+          "fix": "Give the controller its service through a constructor. The service can in turn receive the repositories it needs through its own constructor."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Try it",
+          "fix": "On paper, trace GET /questionnaires/5 through controller, service, repository and entity. Mark where an absent ID becomes a 404."
+        }
+      ],
+      "markdown": "This is a future learning exercise. There is currently no questionnaire controller, response DTO, or working service implementation in the project. [Spring MVC reference](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller.html).",
+      "code_snippets": [
+        {
+          "title": "Controller exercise scaffold",
+          "file": "src/main/java/com/example/springbootij/controller/QuestionnaireController.java",
+          "placement": "Future new file; this is an intentionally incomplete scaffold, not a currently available endpoint. Add package and imports.",
+          "kind": "excerpt",
+          "code": "@RestController\n@RequestMapping(\"/questionnaires\")\npublic class QuestionnaireController {\n    // Exercise: inject a service using a constructor.\n    // Exercise: add GET /{id} and return a safe response DTO.\n}"
+        }
+      ]
+    },
+    {
+      "record_id": 16,
+      "batch": 3,
+      "category": "Controllers",
+      "problem": "Creating data: request DTO, validation and response",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Accept a request",
+          "fix": "A future POST /questionnaires endpoint can accept a request DTO with @RequestBody and @Valid. The DTO describes what the client may supply; it does not have to be a JPA entity."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Delegate and validate",
+          "fix": "The service checks teacher and question-type references and applies the option rules before saving. The database constraints remain a second line of protection."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Return the result",
+          "fix": "For a successful creation, return an appropriate 201 response and location with a response DTO. Avoid returning User.passwordHash or an unrestricted graph of JPA entities."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Try it",
+          "fix": "Draft the fields for a questionnaire creation request. Which IDs or codes are supplied by the client, and which entity relationships must the service look up?"
+        }
+      ],
+      "markdown": "No endpoint, DTO, validation policy or exception handler has been implemented yet. Treat the shapes here as a learning plan, not a claim about existing API behavior."
+    },
+    {
+      "record_id": 17,
+      "batch": 3,
+      "category": "Practice and tests",
+      "problem": "Verify a feature from entity mapping to HTTP",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Current evidence",
+          "fix": "The entity alignment test initializes an H2 database from the project SQL after removing MySQL-only database/engine clauses, validates mappings, and checks teacher departments, class memberships, a student class and question/options persistence."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Understand the limit",
+          "fix": "H2 in MySQL mode is useful feedback but is not MySQL. The application does not yet have a configured MySQL datasource or a migration for existing data."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Test in layers",
+          "fix": "Start with a repository test for queries, a service test for rules and missing data, then a controller test for request validation and status codes. Exercise failure paths as well as success."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Run the project",
+          "fix": "Use ./mvnw verify for the current automated build. Once MySQL is deliberately configured, test the actual reference schema in a disposable MySQL database before relying on it."
+        }
+      ],
+      "markdown": "The test-only H2 dependency and configuration are for automated testing; they do not configure the application’s real MySQL connection."
+    }
+  ]
+}

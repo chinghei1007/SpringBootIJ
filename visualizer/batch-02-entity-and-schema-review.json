@@ -40,9 +40,11 @@
           "file": "src/main/java/com/example/springbootij/entity/User.java",
           "placement": "Complete snapshot of the current file, for context; no replacement is required for the role annotation.",
           "kind": "full_file",
-          "code": "package com.example.springbootij.entity;\n\nimport jakarta.persistence.*;\nimport lombok.*;\n\nimport java.time.LocalDateTime;\n\n//CREATE TABLE users (\n//        id            BIGINT AUTO_INCREMENT PRIMARY KEY,\n//        username      VARCHAR(100) NOT NULL UNIQUE,\n//password_hash VARCHAR(255) NOT NULL,\n//role          ENUM('ADMIN','TEACHER','STUDENT') NOT NULL,\n//created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP\n//) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n@Entity\n@Table(name = \"users\")\n@Getter @Builder @NoArgsConstructor @AllArgsConstructor\npublic class User {\n    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(name = \"username\", nullable = false, length = 100) @Setter\n    private String username;\n\n    @Column(name = \"password_hash\", nullable = false, length = 255) @Setter\n    private String passwordHash;\n\n    @Column(name = \"role\", nullable = false) @Setter @Enumerated(EnumType.STRING)\n    private UserRole role;\n    @Column(name = \"created_at\", nullable = false, insertable = false, updatable = false)\n    private LocalDateTime createdAt;\n\n    public User(String username, String passwordHash, UserRole role) {\n        this.username = username;\n        this.passwordHash = passwordHash;\n        this.role = role;\n    }\n\n    public enum UserRole {ADMIN, TEACHER, STUDENT}\n\n}"
+          "code": "package com.example.springbootij.entity;\n\nimport jakarta.persistence.*;\nimport lombok.*;\n\nimport java.time.LocalDateTime;\n\n//CREATE TABLE users (\n//        id            BIGINT AUTO_INCREMENT PRIMARY KEY,\n//        username      VARCHAR(100) NOT NULL UNIQUE,\n//password_hash VARCHAR(255) NOT NULL,\n//role          ENUM('ADMIN','TEACHER','STUDENT') NOT NULL,\n//created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP\n//) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n@Entity\n@Table(name = \"users\")\n@Getter @Builder @NoArgsConstructor @AllArgsConstructor\npublic class User {\n    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(name = \"username\", nullable = false, unique = true, length = 100) @Setter\n    private String username;\n\n    @Column(name = \"password_hash\", nullable = false, length = 255) @Setter\n    private String passwordHash;\n\n    @Column(name = \"role\", nullable = false) @Setter @Enumerated(EnumType.STRING)\n    private UserRole role;\n    @Column(name = \"created_at\", nullable = false, insertable = false, updatable = false)\n    private LocalDateTime createdAt;\n\n    public User(String username, String passwordHash, UserRole role) {\n        this.username = username;\n        this.passwordHash = passwordHash;\n        this.role = role;\n    }\n\n    public enum UserRole {ADMIN, TEACHER, STUDENT}\n\n}"
         }
-      ]
+      ],
+      "review_status": "Resolved",
+      "status_note": "The field, not the enum declaration, has @Enumerated."
     },
     {
       "record_id": 2,
@@ -66,7 +68,9 @@
           "fix": "After the rest of the mappings and datasource are ready, verify creation and reload against MySQL."
         }
       ],
-      "markdown": "This finding records progress, not a request to redo the timestamp mapping. The current file is shown in problem 1."
+      "markdown": "This finding records progress, not a request to redo the timestamp mapping. The current file is shown in problem 1.",
+      "review_status": "Resolved",
+      "status_note": "The database supplies createdAt; the application can reload it after an insert."
     },
     {
       "record_id": 3,
@@ -90,7 +94,9 @@
           "fix": "The schema seeds four rows when the script is run on a fresh database. Find an existing type by its unique code before assigning it to a Question; a database lookup entity does not use @Enumerated."
         }
       ],
-      "markdown": "Resolved refers only to the original conversion step; the entity is not yet ready for JPA startup until its follow-up issues are addressed. This design supersedes the enum-only recommendation in Batch 1."
+      "markdown": "Resolved refers only to the original conversion step; the entity is not yet ready for JPA startup until its follow-up issues are addressed. This design supersedes the enum-only recommendation in Batch 1.",
+      "review_status": "Resolved",
+      "status_note": "QuestionType and Question now use a table-backed relationship; see 3_3 for the remaining repository exercise."
     },
     {
       "record_id": "3_1",
@@ -114,7 +120,9 @@
           "fix": "The current annotation also requests CascadeType.ALL and orphanRemoval. A shared lookup type should not casually delete its questions when a relationship or lookup row is removed; choose lifecycle rules deliberately."
         }
       ],
-      "markdown": "This is a JPA mapping problem even if Java compiles: a scalar String cannot be the target collection of @OneToMany. A reverse collection is optional. No entity code was changed by this review."
+      "markdown": "This is a JPA mapping problem even if Java compiles: a scalar String cannot be the target collection of @OneToMany. A reverse collection is optional. No entity code was changed by this review.",
+      "review_status": "Resolved",
+      "status_note": "QuestionType id and code are basic fields, with no @OneToMany annotation."
     },
     {
       "record_id": "3_2",
@@ -138,7 +146,9 @@
           "fix": "An explicit @JoinColumn(name = \"question_type_id\", nullable = false) can document the intended column and avoid dependence on naming conventions. Use it with an appropriate non-optional many-to-one mapping and verify when JPA starts."
         }
       ],
-      "markdown": "The physical name is inferred from the documented naming rules and current configuration; JPA startup has not yet been verified against MySQL. [JPA JoinColumn defaults](https://jakarta.ee/specifications/platform/11/apidocs/jakarta/persistence/JoinColumn.html), [Spring Boot naming](https://docs.spring.io/spring-boot/4.2-SNAPSHOT/how-to/data-access.html)."
+      "markdown": "The physical name is inferred from the documented naming rules and current configuration; JPA startup has not yet been verified against MySQL. [JPA JoinColumn defaults](https://jakarta.ee/specifications/platform/11/apidocs/jakarta/persistence/JoinColumn.html), [Spring Boot naming](https://docs.spring.io/spring-boot/4.2-SNAPSHOT/how-to/data-access.html).",
+      "review_status": "Resolved",
+      "status_note": "Question.questionType is a required @ManyToOne using question_type_id."
     },
     {
       "record_id": "3_3",
@@ -162,7 +172,9 @@
           "fix": "Avoid cascading removal from a Question to its shared QuestionType. Changing a type label affects every question that references that row."
         }
       ],
-      "markdown": "Write the repository and any desired accessors yourself; the complete exercise answer remains for a later batch. The four schema rows exist only after that SQL is actually run."
+      "markdown": "Write the repository and any desired accessors yourself; the complete exercise answer remains for a later batch. The four schema rows exist only after that SQL is actually run.",
+      "review_status": "Partly open",
+      "status_note": "QuestionType now has setters for code and label; the lookup repository remains a learning exercise."
     },
     {
       "record_id": 4,
@@ -224,7 +236,9 @@
           "kind": "excerpt",
           "code": "@Builder.Default\n@ManyToMany(mappedBy = \"departments\")\nprivate List<Teacher> teachers = new ArrayList<>();"
         }
-      ]
+      ],
+      "review_status": "Resolved",
+      "status_note": "The Java fields now map the existing many-to-many teacher_department table."
     },
     {
       "record_id": 5,
@@ -248,7 +262,9 @@
           "fix": "The existing department mapping combines mappedBy with @JoinTable and uses a SQL column as mappedBy. Problem 4 explains how to choose and name the owning side."
         }
       ],
-      "markdown": "Exercise: update Teacher.java yourself; a complete answer is deferred to a later batch. Many teachers and teaching assistants can participate in a class through distinct user_group_memberships rows."
+      "markdown": "Exercise: update Teacher.java yourself; a complete answer is deferred to a later batch. Many teachers and teaching assistants can participate in a class through distinct user_group_memberships rows.",
+      "review_status": "Resolved",
+      "status_note": "The invalid Teacher self-reference was removed, the user link is mapped, and id uses normal naming."
     },
     {
       "record_id": 6,
@@ -277,31 +293,35 @@
           "fix": "For CLASS groups, use STUDENT, TEACHER or TEACHING_ASSISTANT for each membership. Several teachers or TAs can belong to one class, and each can join several classes. A membership role belongs to that group, not to the global user account."
         }
       ],
-      "markdown": "Example: a CLASS group named Class 3A may contain two TEACHER memberships, one TEACHING_ASSISTANT and many STUDENT memberships. The (group_id, user_id) key permits only one role per user in a given group; change the design if a person must hold multiple roles in the same group. Build the new entities yourself; complete answers are deferred to a later batch."
+      "markdown": "Example: a CLASS group named Class 3A may contain two TEACHER memberships, one TEACHING_ASSISTANT and many STUDENT memberships. The (group_id, user_id) key permits only one role per user in a given group; change the design if a person must hold multiple roles in the same group. Build the new entities yourself; complete answers are deferred to a later batch.",
+      "review_status": "Resolved",
+      "status_note": "UserGroup and UserGroupMembership replace the old class entity for shared groups."
     },
     {
       "record_id": 7,
       "batch": 2,
       "category": "Student profiles",
-      "problem": "`Student.classGroupId` describes a single class column that no longer exists in the revised schema. A student can belong to multiple classes or other groups through their User’s memberships.",
+      "problem": "Updated design: Student now has one required class group; further group memberships use the shared user-group model.",
       "fix_aspects": [
         {
           "logical_step": 1,
-          "aspect": "Exercise: model the profile",
-          "fix": "In Student.java, map the non-null unique user_id to User if object navigation is desired. Student.id is a separate generated profile id; the membership table stores users.id, not students.id."
+          "aspect": "Student identity",
+          "fix": "Student.user maps the unique user_id to a User. Student.id is a separate generated profile id."
         },
         {
           "logical_step": 2,
-          "aspect": "Remove the single-class assumption",
-          "fix": "Remove classGroupId when updating the entity. Obtain a student’s classes and other groups through user_group_memberships, which has one row per group and user. Do not add a second writable mapping to the same foreign-key columns."
+          "aspect": "One class per student",
+          "fix": "Student.classGroup is a required many-to-one association through class_group_id. Several students can point to the same UserGroup."
         },
         {
           "logical_step": 3,
-          "aspect": "Validate roles and profiles",
-          "fix": "A membership row alone does not prove that a user has a Student profile or that its group role is appropriate. Enforce the chosen rules in application logic and tests."
+          "aspect": "Validate the business rule",
+          "fix": "The foreign key does not prove that the referenced group has type CLASS, or prevent conflicting CLASS/STUDENT membership rows. Those rules remain for application logic and tests."
         }
       ],
-      "markdown": "The membership join allows many groups per student and many students per group. Existing class_group_id data must be converted to membership rows before the old column is removed in a migration. The Java changes remain an exercise for a later answer batch."
+      "markdown": "This replaces the earlier many-class-per-student idea. A user may still have memberships in other groups; student class assignments use students.class_group_id.",
+      "review_status": "Superseded",
+      "status_note": "The latest design requires one class per student via class_group_id. Role and group-type validation remains open in issue 14."
     },
     {
       "record_id": 8,
@@ -325,7 +345,9 @@
           "fix": "When adding a Question to a Questionnaire, set Question.questionnaire as well as updating the parent collection. The child owns the foreign key; changing only the inverse collection is insufficient."
         }
       ],
-      "markdown": "No uniqueness constraint currently prevents duplicate order_index values. Add a business rule or database constraint only if each question must have a unique position within its questionnaire."
+      "markdown": "No uniqueness constraint currently prevents duplicate order_index values. Add a business rule or database constraint only if each question must have a unique position within its questionnaire.",
+      "review_status": "Resolved",
+      "status_note": "Required question mappings and an initialized order index now match the schema."
     },
     {
       "record_id": 9,
@@ -349,7 +371,9 @@
           "fix": "When creating a questionnaire, reference an existing Teacher. Do not assume a relationship annotation automatically inserts a missing teacher."
         }
       ],
-      "markdown": "The schema has a database default for created_at. If choosing the database-owned approach, problem 1 demonstrates one way to omit a column on insert and reload it after saving."
+      "markdown": "The schema has a database default for created_at. If choosing the database-owned approach, problem 1 demonstrates one way to omit a column on insert and reload it after saving.",
+      "review_status": "Resolved",
+      "status_note": "Questionnaire fields, teacher relationship and database-owned createdAt are mapped."
     },
     {
       "record_id": 10,
@@ -373,7 +397,9 @@
           "fix": "The schema has no option order field. Add one only if presentation order must be stable and independently controlled."
         }
       ],
-      "markdown": "QuestionOption itself has a valid `@ManyToOne` shape for the existing foreign key; the issue is how the two sides are used. The complete helper-method exercise can be checked in a later batch."
+      "markdown": "QuestionOption itself has a valid `@ManyToOne` shape for the existing foreign key; the issue is how the two sides are used. The complete helper-method exercise can be checked in a later batch.",
+      "review_status": "Partly open",
+      "status_note": "Bidirectional add/remove helpers exist; enforcing question-type-specific options remains a later service rule."
     },
     {
       "record_id": 11,
@@ -418,13 +444,15 @@
           "kind": "excerpt",
           "code": "@Builder.Default\n@OneToMany(mappedBy = \"questionnaire\", cascade = CascadeType.ALL, orphanRemoval = true)\n@OrderBy(\"orderIndex ASC\")\nprivate List<Question> questions = new ArrayList<>();"
         }
-      ]
+      ],
+      "review_status": "Resolved",
+      "status_note": "Initialized entity collections used by builders now have @Builder.Default; annotation choice remains a learning topic."
     },
     {
       "record_id": 12,
       "batch": 2,
       "category": "Build and startup",
-      "problem": "A fresh compile still fails because `QuestionnaireService` refers to a missing `TeacherRepository`; the earlier UserRole annotation error has been fixed.",
+      "problem": "The placeholder service now compiles; creating a TeacherRepository remains an exercise for the repository lessons.",
       "fix_aspects": [
         {
           "logical_step": 1,
@@ -442,13 +470,15 @@
           "fix": "Run a clean compile or compile a clean copy to avoid stale incremental output. Passing compilation is not proof of valid JPA mappings or a configured database."
         }
       ],
-      "markdown": "A clean copy was compiled during this review and reported the missing TeacherRepository. The uninitialized final fields are visible in source and may surface once that missing type is resolved. Write the repository yourself; the full answer is deferred to a later batch."
+      "markdown": "A clean copy was compiled during this review and reported the missing TeacherRepository. The uninitialized final fields are visible in source and may surface once that missing type is resolved. Write the repository yourself; the full answer is deferred to a later batch.",
+      "review_status": "Partly open",
+      "status_note": "The placeholder service now compiles; creating TeacherRepository is intentionally left as a learning exercise."
     },
     {
       "record_id": 13,
       "batch": 2,
       "category": "Schema and startup",
-      "problem": "The updated schema is a fresh-database reference, not a migration. The Java entities and application datasource/initialization settings do not yet match it.",
+      "problem": "The reference schema now matches the entities in the H2 compatibility test; MySQL initialization, migration and MySQL validation are still open.",
       "fix_aspects": [
         {
           "logical_step": 1,
@@ -471,7 +501,9 @@
           "fix": "The file is under src/main/resources/static rather than the normal classpath root and may be served as a static resource. Configure a datasource and one schema management strategy. After the Java mapping exercises are complete, run the schema and test role/membership behavior on a disposable MySQL database."
         }
       ],
-      "markdown": "Only the SQL file was changed; no database was altered. The script is not an existing-data migration. [Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html)."
+      "markdown": "Only the SQL file was changed; no database was altered. The script is not an existing-data migration. [Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html).",
+      "review_status": "Open",
+      "status_note": "MySQL datasource setup, safe migration and validation against MySQL remain; schema.sql is still under static."
     },
     {
       "record_id": 14,
@@ -495,7 +527,9 @@
           "fix": "User has a passwordHash getter. If users are returned from a controller or logged, use a response DTO and avoid putting the hash in output; the getter itself is not proof of a current leak."
         }
       ],
-      "markdown": "The schema allows one membership role per user per group and permits combinations that may be invalid for your application. This is a design and validation task, not a compiler error."
+      "markdown": "The schema allows one membership role per user per group and permits combinations that may be invalid for your application. This is a design and validation task, not a compiler error.",
+      "review_status": "Open",
+      "status_note": "Class group type, membership-role/profile consistency and password-safe API DTOs still need application rules."
     },
     {
       "record_id": 15,
@@ -519,8 +553,11 @@
           "fix": "Join memberships through users.id to the Teacher profile when the application needs teacher details. Validate who is eligible for teacher groups and class staff roles; no cross-table role check is defined in the SQL."
         }
       ],
-      "markdown": "Teacher-type groups describe classifications through group names; the global users.role and the role in a class remain separate. The schema does not seed specific teacher-type groups, because their names are not yet specified."
+      "markdown": "Teacher-type groups describe classifications through group names; the global users.role and the role in a class remain separate. The schema does not seed specific teacher-type groups, because their names are not yet specified.",
+      "review_status": "Partly open",
+      "status_note": "Group entities and roles exist; querying teacher-type and class memberships remains a repository exercise."
     }
   ],
-  "updated_at": "2026-12-09T08:50:47Z"
+  "updated_at": "2026-12-09T08:50:47Z",
+  "reviewed_at": "2026-12-10T04:24:28Z"
 }

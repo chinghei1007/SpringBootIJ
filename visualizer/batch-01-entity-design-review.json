@@ -18,7 +18,9 @@
       ],
       "code_snippet": "public enum UserRole { ADMIN, TEACHER, STUDENT }",
       "code_snippet_marked_complete": true,
-      "markdown": "An enum cannot be a JPA entity. The correct pattern is a plain enum referenced via @Enumerated(EnumType.STRING)."
+      "markdown": "An enum cannot be a JPA entity. The correct pattern is a plain enum referenced via @Enumerated(EnumType.STRING).",
+      "review_status": "Resolved",
+      "status_note": "UserRole is a nested Java enum and User.role is mapped as a string."
     },
     {
       "record_id": 2,
@@ -44,7 +46,9 @@
       ],
       "code_snippet": "@Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;",
       "code_snippet_marked_complete": true,
-      "markdown": "Finish the identity fields before moving on to relationships."
+      "markdown": "Finish the identity fields before moving on to relationships.",
+      "review_status": "Resolved",
+      "status_note": "User has an id, database-owned timestamp and accessors."
     },
     {
       "record_id": 3,
@@ -70,7 +74,9 @@
       ],
       "code_snippet": "@OneToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = \"user_id\", nullable = false, unique = true) private User user;",
       "code_snippet_marked_complete": true,
-      "markdown": "Conceptually: User is the shared identity row, Teacher and Student are role profile rows with one-to-one links to it."
+      "markdown": "Conceptually: User is the shared identity row, Teacher and Student are role profile rows with one-to-one links to it.",
+      "review_status": "Superseded",
+      "status_note": "Teacher and Student use User composition; class participation is through groups, not a direct teacher-to-student one-to-one link."
     },
     {
       "record_id": 4,
@@ -91,7 +97,9 @@
       ],
       "code_snippet": "CREATE TABLE class_groups (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, teacher_id BIGINT, CONSTRAINT fk_class_groups_teacher FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE SET NULL);",
       "code_snippet_marked_complete": true,
-      "markdown": "Without a ClassGroup entity the student to class group relationship cannot be mapped in JPA."
+      "markdown": "Without a ClassGroup entity the student to class group relationship cannot be mapped in JPA.",
+      "review_status": "Superseded",
+      "status_note": "ClassGroup was replaced by UserGroup. Student now has one required class-group reference."
     },
     {
       "record_id": 5,
@@ -112,7 +120,9 @@
       ],
       "code_snippet": "@ManyToMany @JoinTable(name = \"teacher_department\", joinColumns = @JoinColumn(name = \"teacher_id\"), inverseJoinColumns = @JoinColumn(name = \"department_id\")) private List<Department> departments;",
       "code_snippet_marked_complete": true,
-      "markdown": "Conceptually: teacher to department is many-to-many, so a join table teacher_department is needed."
+      "markdown": "Conceptually: teacher to department is many-to-many, so a join table teacher_department is needed.",
+      "review_status": "Resolved",
+      "status_note": "Teacher owns the many-to-many join table; Department uses the inverse departments field."
     },
     {
       "record_id": 6,
@@ -128,7 +138,9 @@
       ],
       "code_snippet": "public enum QuestionType { SINGLE_CHOICE, MULTIPLE_CHOICE, TEXT, RATING }",
       "code_snippet_marked_complete": true,
-      "markdown": "Use a plain enum and @Enumerated(EnumType.STRING) on the Question field."
+      "markdown": "Use a plain enum and @Enumerated(EnumType.STRING) on the Question field.",
+      "review_status": "Superseded",
+      "status_note": "The chosen design uses the question_types lookup entity rather than a Java enum for question types."
     },
     {
       "record_id": 7,
@@ -144,7 +156,9 @@
       ],
       "code_snippet": "@Enumerated(EnumType.STRING) private QuestionType questionType;",
       "code_snippet_marked_complete": true,
-      "markdown": "Small naming fix but it matters for the mapping and for readability."
+      "markdown": "Small naming fix but it matters for the mapping and for readability.",
+      "review_status": "Resolved",
+      "status_note": "Question uses the questionType relationship field."
     },
     {
       "record_id": 8,
@@ -170,7 +184,9 @@
       ],
       "code_snippet": "CREATE TABLE class_groups (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, teacher_id BIGINT, CONSTRAINT fk_class_groups_teacher FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE SET NULL);",
       "code_snippet_marked_complete": true,
-      "markdown": "Batch of structural fixes grouped by theme."
+      "markdown": "Batch of structural fixes grouped by theme.",
+      "review_status": "Partly open",
+      "status_note": "Class and mapping gaps are addressed; the optional TeacherRepository exercise, MySQL setup and migration remain. The placeholder service now compiles."
     },
     {
       "record_id": 9,
@@ -196,7 +212,10 @@
       ],
       "code_snippet": "@Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id; @Getter @Setter private String username; private LocalDateTime createdAt;",
       "code_snippet_marked_complete": true,
-      "markdown": "Add getters and setters when the entity is used outside of JPA itself; JPA does not require them when annotations are on fields, but services, controllers, validation and templates need them."
+      "markdown": "Add getters and setters when the entity is used outside of JPA itself; JPA does not require them when annotations are on fields, but services, controllers, validation and templates need them.",
+      "review_status": "Reference",
+      "status_note": "Accessors are present; decide where setters are appropriate and use DTOs rather than exposing password hashes."
     }
-  ]
+  ],
+  "reviewed_at": "2026-12-10T04:24:28Z"
 }

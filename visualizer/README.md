@@ -52,6 +52,7 @@ On screens up to 900px wide, selecting a record opens its detail and hides the l
 - `index.html`, `styles.css`, `app.js` — the web UI.
 - `batch-01-entity-design-review.json` — Batch 1: all issues raised in this conversation, grouped into one batch.
 - `batch-02-entity-and-schema-review.json` — Batch 2: current findings, exercises, and the database-backed question-type design.
+- `batch-03-entity-to-controller-guide.json` — Batch 3: ordered lessons from entity mappings through repositories, services, controllers and tests.
 - `examples/relationship-proposal/` — standalone example entities for the proposed teacher, department, group and student relationships; these are not application source files.
 
 ## Batch file format
@@ -66,6 +67,7 @@ Each batch is one JSON file, named after the batch title:
 - `timestamp` (string): ISO timestamp of when the batch was created. A new batch gets a new timestamp.
 - `title` (string): human readable title of the batch.
 - `source` (string): where the problems came from.
+- `kind` (optional string): `guide` displays records as lessons and fix aspects as learning steps; older batches use the issue view.
 - `records` (array): the problem records of this batch.
 
 ### Record fields
@@ -78,6 +80,7 @@ Each batch is one JSON file, named after the batch title:
 - `code_snippets` (optional array): each object has `title`, `file`, `placement`, `kind`, and `code` strings. `kind` is `full_file` only when the snippet contains a complete file; use `excerpt` for a partial file. `file` and `placement` identify exactly where the code belongs.
 - `code_snippet` (optional string): the older single-snippet format, still supported. Its historical `code_snippet_marked_complete` flag described the size of a unit of work, not necessarily a complete file, so the UI labels it as a legacy snippet.
 - `markdown` (string): free-form markdown notes allowed directly in the JSON values.
+- `review_status` and `status_note` (optional strings): the current review of a historical issue. The original finding remains available for context.
 
 For example:
 

@@ -17,9 +17,10 @@ public class UserGroup {
     @Column(nullable = false, length = 150)
     private String name;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "group_type", nullable = false)
-    private GroupType groupType;
+    private GroupType groupType = GroupType.GENERAL;
 
     @Builder.Default
     @OneToMany(mappedBy = "group")
