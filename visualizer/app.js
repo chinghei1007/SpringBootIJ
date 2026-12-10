@@ -24,6 +24,7 @@ const state = {
 const $ = (sel) => document.querySelector(sel);
 // Legacy records use numbers; follow-up records can use IDs such as "3_1".
 const recordKey = (record) => String(record.record_id);
+const isGuide = () => state.batch?.kind === 'guide';
 
 /* Phone layout only — desktop keeps the side-by-side master/detail. */
 const PHONE_QUERY = '(max-width: 900px)';
@@ -171,6 +172,9 @@ async function loadBatch(file) {
   state.openAspects = new Set();
   state.collapsedSnippets = new Set();
   $('#search').value = '';
+  $('#search').placeholder = isGuide() ? 'Search lessons, steps, snippets…' : 'Search problems, fixes, snippets…';
+  $('#search').setAttribute('aria-label', isGuide() ? 'Search lessons' : 'Search records');
+  $('#record-list').setAttribute('aria-label', isGuide() ? 'Lessons' : 'Records');
   setView('list');
 
   renderHeader();
@@ -213,6 +217,8 @@ function filteredRecords() {
       r.category,
       r.problem,
       r.markdown,
+      r.review_status,
+      r.status_note,
       r.code_snippet,
       ...snippetsFor(r).flatMap((s) => [s.title, s.file, s.placement, s.code]),
       ...(r.fix_aspects ?? []).flatMap((a) => [a.aspect, a.fix]),
@@ -250,7 +256,7 @@ function renderHeader() {
   const bits = [];
   if (b.batch != null) bits.push(`batch ${b.batch}`);
   if (b.timestamp) bits.push(String(b.timestamp).replace('T', ' '));
-  bits.push(`${(b.records ?? []).length} records`);
+  bits.push(`${(b.records ?? []).length} ${isGuide() ? 'lessons' : 'records'}`);
   if (b.source) bits.push(b.source);
   $('#batch-meta').textContent = bits.join(' · ');
 }
@@ -322,7 +328,7 @@ function renderList() {
   const list = $('#record-list');
 
   if (!records.length) {
-    list.innerHTML = `<div class="no-results">No records match your filters.</div>`;
+    list.innerHTML = `<div class="no-results">No ${isGuide() ? 'lessons' : 'records'} match your filters.</div>`;
   } else {
     // Flat list — no category group headers. Each row is colour-coded
     // by category instead (chips above act as the legend).
@@ -361,7 +367,7 @@ function renderDetail() {
   }
 
   if (!rec) {
-    detail.innerHTML = `<div class="empty">No records to show.</div>`;
+    detail.innerHTML = `<div class="empty">No ${isGuide() ? 'lessons' : 'records'} to show.</div>`;
     return;
   }
 
@@ -414,12 +420,19 @@ function renderDetail() {
       <div class="notes md">${renderMarkdown(rec.markdown)}</div>
     </div>` : '';
 
+  const statusHtml = rec.review_status ? `
+    <div class="review-status" role="note">
+      <strong>${escapeHtml(rec.review_status)}</strong>${rec.status_note ? ` · ${escapeHtml(rec.status_note)}` : ''}
+    </div>` : '';
+
   detail.innerHTML = `
     <button class="back-btn" id="back-btn" type="button">‹ Back to list</button>
     <div class="detail-head" style="--cat:${catVar(rec.category)}">
-      <h1 class="detail-title">Problem <span class="num">${escapeHtml(recordKey(rec))}</span></h1>
+      <h1 class="detail-title">${isGuide() ? 'Lesson' : 'Problem'} <span class="num">${escapeHtml(recordKey(rec))}</span></h1>
       <span class="detail-cat">${escapeHtml(rec.category ?? '')}</span>
     </div>
+
+    ${statusHtml}
 
     <div class="section">
       <div class="problem-card md">${renderMarkdown(rec.problem ?? '')}</div>
@@ -427,7 +440,7 @@ function renderDetail() {
 
     <div class="section">
       <h2 class="section-title">
-        Fix aspects <span class="rule"></span>
+        ${isGuide() ? 'Learning steps' : 'Fix aspects'} <span class="rule"></span>
         <span class="count">${aspects.length}</span>
       </h2>
       ${

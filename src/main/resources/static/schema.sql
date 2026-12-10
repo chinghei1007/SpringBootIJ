@@ -56,17 +56,21 @@ CREATE TABLE user_groups (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ─────────────────────────────────────────────────────────────
--- 4. students  (1:1 extension of users; groups are memberships below)
+-- 4. students (1:1 extension of users; one required class group)
 -- ─────────────────────────────────────────────────────────────
 CREATE TABLE students (
-    id      BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id BIGINT NOT NULL UNIQUE,
+    id             BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id        BIGINT NOT NULL UNIQUE,
+    class_group_id BIGINT NOT NULL,
     CONSTRAINT fk_students_user
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_students_class_group
+        FOREIGN KEY (class_group_id) REFERENCES user_groups(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- A user may join many groups; each group may contain many users. Class
--- memberships distinguish students, teachers and teaching assistants.
+-- memberships distinguish teachers and teaching assistants within a class.
+-- Student class assignments use students.class_group_id as the source of truth.
 -- A TEACHER group can represent a teacher type through its name; its
 -- members normally use MEMBER. Membership role is local to a group and
 -- is independent of the user's application-wide users.role.

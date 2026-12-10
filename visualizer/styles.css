@@ -508,6 +508,19 @@ select:focus, input[type="search"]:focus {
 
 .detail-title .num { color: var(--text); }
 
+.review-status {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-dim);
+  background: var(--surface);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.review-status strong { color: var(--text); }
+
 .detail-cat {
   font-size: 0.875rem;      /* text-sm */
   line-height: 1.25rem;

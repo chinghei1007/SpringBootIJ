@@ -14,7 +14,7 @@ public class Student {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
-    // One required class per student. Add this column to the schema first.
+    // One required class per student.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "class_group_id", nullable = false)
     private UserGroup classGroup;

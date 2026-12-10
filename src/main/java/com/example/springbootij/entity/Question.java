@@ -6,38 +6,43 @@ import lombok.*;
 import java.util.ArrayList;
 import java.util.List;
 
-//CREATE TABLE questions (
-//        id               BIGINT AUTO_INCREMENT PRIMARY KEY,
-//        questionnaire_id BIGINT NOT NULL,
-//        question_text    TEXT NOT NULL,
-//        question_type_id BIGINT NOT NULL,
-//        order_index      INT NOT NULL DEFAULT 0,
-//        CONSTRAINT fk_questions_questionnaire
-//        FOREIGN KEY (questionnaire_id) REFERENCES questionnaires(id) ON DELETE CASCADE,
-//CONSTRAINT fk_questions_type
-//FOREIGN KEY (question_type_id) REFERENCES question_types(id)
-//        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-//
-//CREATE INDEX idx_questions_questionnaire ON questions(questionnaire_id);
-
 @Entity
 @Table(name = "questions")
-@Getter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@Getter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Question {
-    @Id @GeneratedValue (strategy = GenerationType.IDENTITY)  private Long id;
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    @Setter @Column(columnDefinition = "TEXT") private String questionText;
+    @Setter
+    @Column(name = "question_text", nullable = false, columnDefinition = "TEXT")
+    private String questionText;
 
-    @Setter @Column(nullable = false) @JoinColumn(name = "question_type_id")
+    @Setter
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "question_type_id", nullable = false)
     private QuestionType questionType;
 
-    @Setter private Integer orderIndex;
+    @Setter
+    @Column(name = "order_index", nullable = false)
+    private int orderIndex;
 
-    @Setter @ManyToOne @JoinColumn(name="questionnaire_id") private Questionnaire questionnaire;
+    @Setter
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "questionnaire_id", nullable = false)
+    private Questionnaire questionnaire;
 
-    @Setter @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<QuestionOption> options = new ArrayList<>();
+
+    public void addOption(QuestionOption option) {
+        options.add(option);
+        option.setQuestion(this);
+    }
+
+    public void removeOption(QuestionOption option) {
+        if (options.remove(option)) {
+            option.setQuestion(null);
+        }
+    }
 }

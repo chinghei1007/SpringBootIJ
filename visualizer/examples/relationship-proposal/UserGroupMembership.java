@@ -20,7 +20,8 @@ public class UserGroupMembership {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "membership_role", nullable = false)
-    private MembershipRole role;
+    private MembershipRole role = MembershipRole.MEMBER;
 }

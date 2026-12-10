@@ -19,7 +19,7 @@ public class User {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "username", nullable = false, length = 100) @Setter
+    @Column(name = "username", nullable = false, unique = true, length = 100) @Setter
     private String username;
 
     @Column(name = "password_hash", nullable = false, length = 255) @Setter

@@ -1,6 +1,6 @@
 # Relationship proposal: departments, classes and students
 
-These are **standalone learning examples**, not the entities currently used by the application. They are complete Java files intended to be read beside the existing `User.java`. They have not been copied into `src/main/java` and the SQL schema has not been changed. Do not add these classes alongside the existing entities with the same names: they have the same package and class names.
+These are **standalone learning copies** of the relationship design, intended to be read beside the existing `User.java`. The application entities and reference schema now implement this design. Do not add these files alongside the existing entities with the same names: they have the same package and class names. The example repository remains an exercise and has not been added to the application.
 
 ## Intended relationships
 
@@ -14,7 +14,7 @@ The `UserGroupMembership` entity is important: the current `user_group_membershi
 
 ## Schema work before adopting this example
 
-The current schema has **no** `students.class_group_id`. For a new database, the intended column would be:
+The current fresh-database reference schema includes `students.class_group_id`. The following shows how the same column could be added after creating an older version of the two tables:
 
 ```sql
 -- Add only after user_groups and students exist.
@@ -28,7 +28,7 @@ This is a reference for a fresh or already backfilled database, **not an existin
 
 The foreign key alone does not ensure that the referenced group has `group_type = CLASS`. Also, the current membership table could still hold extra CLASS/STUDENT rows for the same user. Treat `students.class_group_id` as the source of truth for a student's class, and enforce in application logic (or with additional database mechanisms) that those conflicting rows cannot be created. Check that teacher and TA roles reference eligible users as well. The example entities alone do not enforce those cross-table rules.
 
-When implementing, retire the old `ClassGroup` entity: the current schema uses `user_groups`, not `class_groups`. Other existing application code, including the QuestionType exercise and missing TeacherRepository, still needs work. Avoid cascading a delete from a teacher to a shared department or group.
+The old `ClassGroup` entity has been retired: the current schema uses `user_groups`, not `class_groups`. Other work, including the QuestionType repository exercise and TeacherRepository, remains open. Avoid cascading a delete from a teacher to a shared department or group.
 
 ## Assignments in Java
 
