@@ -2,45 +2,45 @@
   "batch": 2,
   "timestamp": "2026-12-09T07:19:55Z",
   "title": "Entity and Schema Review — Batch 2",
-  "source": "Current entity files, schema, Maven compile, Jakarta Persistence and Lombok documentation",
+  "source": "Current entities, department relationship review and shared user-group schema",
   "records": [
     {
       "record_id": 1,
       "batch": 2,
       "category": "User and roles",
-      "problem": "`User.java` does not compile: `@Enumerated` is applied to the nested enum declaration, and the entity has no `role` field for the required `users.role` column.",
+      "problem": "Resolved: `User.role` is now a `UserRole` field annotated with `@Enumerated(EnumType.STRING)`; the previous annotation-on-enum compiler error is no longer present.",
       "fix_aspects": [
         {
           "logical_step": 1,
-          "aspect": "Understand the error",
-          "fix": "`@Enumerated` applies to an enum-valued field or property, not to the enum declaration. A nested enum is valid Java; a separate UserRole.java is optional."
+          "aspect": "Understand the fix",
+          "fix": "An enum declaration defines possible values. The entity needs a field of that enum type, and @Enumerated belongs on the field or property."
         },
         {
           "logical_step": 2,
-          "aspect": "Add the persistent value",
-          "fix": "Declare a `UserRole role` field in `User` and put `@Enumerated(EnumType.STRING)` on that field. Its values must match the database role values."
+          "aspect": "Check the values",
+          "fix": "The Java constants ADMIN, TEACHER and STUDENT match the current users.role column. A TA can have a class-specific role without adding TA to this global enum."
         },
         {
           "logical_step": 3,
-          "aspect": "Compare a complete file",
-          "fix": "The complete-file example below includes the role change and the timestamp approach from problem 2. It is an example for you to apply; the Java source has not been changed automatically."
+          "aspect": "Review the current file",
+          "fix": "The complete example below is a snapshot of your current User.java, not an instruction to overwrite it."
         }
       ],
-      "markdown": "Compiler evidence: `./mvnw -DskipTests compile` reports \"annotation interface not applicable to this kind of declaration\" at User.java. [Jakarta Enumerated API](https://jakarta.ee/specifications/persistence/4.0/apidocs/jakarta.persistence/jakarta/persistence/enumerated). Batch 1 is historical; this reflects the current code.",
+      "markdown": "The earlier annotation error is fixed in the current source. A nested enum is valid; a separate UserRole.java is optional. This confirms the source change, not a full JPA or database startup test. [Jakarta Enumerated API](https://jakarta.ee/specifications/persistence/4.0/apidocs/jakarta.persistence/jakarta/persistence/enumerated).",
       "code_snippets": [
         {
-          "title": "Current error",
+          "title": "Earlier error (resolved)",
           "file": "src/main/java/com/example/springbootij/entity/User.java",
-          "placement": "Existing enum declaration near the end of User.java.",
+          "placement": "Historical excerpt from the previous User.java; this is no longer present in the current file.",
           "kind": "excerpt",
           "code": "@Enumerated(EnumType.STRING)\npublic enum UserRole { ADMIN, TEACHER, STUDENT };"
         },
         {
-          "title": "Example corrected User.java",
+          "title": "Current User.java snapshot",
           "file": "src/main/java/com/example/springbootij/entity/User.java",
-          "placement": "Complete replacement example; review it before replacing your existing file.",
+          "placement": "Complete snapshot of the current file, for context; no replacement is required for the role annotation.",
           "kind": "full_file",
-          "code": "package com.example.springbootij.entity;\n\nimport jakarta.persistence.*;\nimport lombok.AccessLevel;\nimport lombok.Getter;\nimport lombok.NoArgsConstructor;\nimport lombok.Setter;\n\nimport java.time.LocalDateTime;\n\n@Entity\n@Table(name = \"users\")\n@Getter\n@NoArgsConstructor(access = AccessLevel.PROTECTED)\npublic class User {\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Setter\n    @Column(name = \"username\", nullable = false, unique = true, length = 100)\n    private String username;\n\n    @Setter\n    @Column(name = \"password_hash\", nullable = false, length = 255)\n    private String passwordHash;\n\n    @Setter\n    @Enumerated(EnumType.STRING)\n    @Column(name = \"role\", nullable = false)\n    private UserRole role;\n\n    // The database supplies this column's CURRENT_TIMESTAMP default.\n    @Column(name = \"created_at\", nullable = false, insertable = false, updatable = false)\n    private LocalDateTime createdAt;\n\n    public User(String username, String passwordHash, UserRole role) {\n        this.username = username;\n        this.passwordHash = passwordHash;\n        this.role = role;\n    }\n\n    public enum UserRole { ADMIN, TEACHER, STUDENT }\n}"
+          "code": "package com.example.springbootij.entity;\n\nimport jakarta.persistence.*;\nimport lombok.*;\n\nimport java.time.LocalDateTime;\n\n//CREATE TABLE users (\n//        id            BIGINT AUTO_INCREMENT PRIMARY KEY,\n//        username      VARCHAR(100) NOT NULL UNIQUE,\n//password_hash VARCHAR(255) NOT NULL,\n//role          ENUM('ADMIN','TEACHER','STUDENT') NOT NULL,\n//created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP\n//) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n@Entity\n@Table(name = \"users\")\n@Getter @Builder @NoArgsConstructor @AllArgsConstructor\npublic class User {\n    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(name = \"username\", nullable = false, length = 100) @Setter\n    private String username;\n\n    @Column(name = \"password_hash\", nullable = false, length = 255) @Setter\n    private String passwordHash;\n\n    @Column(name = \"role\", nullable = false) @Setter @Enumerated(EnumType.STRING)\n    private UserRole role;\n    @Column(name = \"created_at\", nullable = false, insertable = false, updatable = false)\n    private LocalDateTime createdAt;\n\n    public User(String username, String passwordHash, UserRole role) {\n        this.username = username;\n        this.passwordHash = passwordHash;\n        this.role = role;\n    }\n\n    public enum UserRole {ADMIN, TEACHER, STUDENT}\n\n}"
         }
       ]
     },
@@ -48,145 +48,260 @@
       "record_id": 2,
       "batch": 2,
       "category": "User and roles",
-      "problem": "`User.createdAt` is `java.sql.Time`, but `users.created_at` is a timestamp with both date and time. The current entity also sends a value for a non-null database-defaulted column unless configured otherwise.",
+      "problem": "Resolved in source: `User.createdAt` uses `LocalDateTime` and is excluded from inserts and updates, so the database can supply the timestamp default.",
       "fix_aspects": [
         {
           "logical_step": 1,
-          "aspect": "Choose ownership",
-          "fix": "The example in problem 1 lets MySQL supply CURRENT_TIMESTAMP. Map a date-and-time Java type, make the column non-insertable and non-updatable, and do not set it through normal application code."
+          "aspect": "Understand the ownership",
+          "fix": "MySQL supplies CURRENT_TIMESTAMP on insert because User.createdAt is marked insertable=false and updatable=false. User.java now maps a date-and-time value rather than java.sql.Time."
         },
         {
           "logical_step": 2,
           "aspect": "Read it after insertion",
-          "fix": "A database-generated value might not immediately be populated on the Java object. Refresh/reload it after saving if the application needs the value immediately; select and test a consistent timezone policy."
+          "fix": "A database-generated value might not immediately be populated on the Java object. Refresh or reload it after saving if needed immediately, and use a consistent JDBC and database timezone policy."
         },
         {
           "logical_step": 3,
-          "aspect": "Keep the mapping consistent",
-          "fix": "Alternatively generate the value in application code before insert, but then explicitly set it on every creation path instead of relying on the database default."
+          "aspect": "Validate later",
+          "fix": "After the rest of the mappings and datasource are ready, verify creation and reload against MySQL."
         }
       ],
-      "markdown": "The full replacement example in problem 1 uses `LocalDateTime` and a database default. Date/time and timezone policy need to be chosen consistently for the JDBC connection and database."
+      "markdown": "This finding records progress, not a request to redo the timestamp mapping. The current file is shown in problem 1."
     },
     {
       "record_id": 3,
       "batch": 2,
       "category": "Question types",
-      "problem": "`Question.questionType` uses `@Enumerated`, but `QuestionType` is a normal wrapper class with a nested enum; it is not an enum field and is not a JPA entity. The updated schema instead stores types in `question_types`.",
+      "problem": "Resolved (initial part): `QuestionType` is now an entity mapped to `question_types`, and `Question.questionType` is a many-to-one association. Follow-ups 3_1–3_3 cover the work still needed.",
       "fix_aspects": [
         {
           "logical_step": 1,
-          "aspect": "Choose the model",
-          "fix": "For a fixed Java-only set, a Java enum stored as text is enough. Your preference is database lookup data, so this batch chooses a table-backed entity; these are two alternatives, not annotations to combine."
+          "aspect": "What is complete",
+          "fix": "The previous wrapper class is now an entity; the table name, id, code and label match the lookup-table design in broad outline. The code column is also marked unique."
         },
         {
           "logical_step": 2,
-          "aspect": "Exercise: build the entity",
-          "fix": "In `src/main/java/com/example/springbootij/entity/QuestionType.java`, replace the wrapper with an entity for `question_types`. Map its generated Long id, unique code and non-null label; include getters and setters for the code and label, and a JPA no-argument constructor. Use the exact names and lengths in the schema."
+          "aspect": "What remains",
+          "fix": "The invalid relationship on the String field, the optionality of the Question association and the desired accessors/lookup flow are tracked separately as 3_1, 3_2 and 3_3."
         },
         {
           "logical_step": 3,
-          "aspect": "Exercise: connect Question",
-          "fix": "In `Question.java`, replace `@Enumerated` with a many-to-one relationship to the QuestionType entity through the non-null `question_type_id` column. Many questions may use the same type. Do not cascade removal from a question to the shared lookup row."
-        },
-        {
-          "logical_step": 4,
-          "aspect": "Use existing lookup rows",
-          "fix": "Create a repository or query that finds an existing type by its unique code. Resolve the row when creating a question instead of constructing a new lookup row or assuming generated numeric IDs. Fetch timing depends on the mapping and when the object is accessed."
+          "aspect": "Understand the lookup",
+          "fix": "The schema seeds four rows when the script is run on a fresh database. Find an existing type by its unique code before assigning it to a Question; a database lookup entity does not use @Enumerated."
         }
       ],
-      "markdown": "The schema seeds SINGLE_CHOICE, MULTIPLE_CHOICE, TEXT and RATING. Data-driven rows still need application/UI logic that understands each code. Try writing the entity and repository yourself; the complete answer is deferred to a later batch. This table-based decision supersedes batch 1 problems 6 and 7. [Jakarta ManyToOne](https://jakarta.ee/specifications/persistence/4.0/apidocs/jakarta.persistence/jakarta/persistence/ManyToOne.html)."
+      "markdown": "Resolved refers only to the original conversion step; the entity is not yet ready for JPA startup until its follow-up issues are addressed. This design supersedes the enum-only recommendation in Batch 1."
+    },
+    {
+      "record_id": "3_1",
+      "batch": 2,
+      "category": "Question types",
+      "problem": "Follow-up to 3: `QuestionType.code` is a `String`, but it is still annotated `@OneToMany`, which requires an entity-valued collection.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Separate value and relationship",
+          "fix": "Remove @OneToMany from the code field. Keep code as a basic String column with its existing unique and length settings."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Decide if reverse navigation is needed",
+          "fix": "Question.questionType can be the only relationship. If QuestionType must also expose its questions, create a separate collection of Question objects and use mappedBy with the Java field name questionType."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Avoid accidental deletes",
+          "fix": "The current annotation also requests CascadeType.ALL and orphanRemoval. A shared lookup type should not casually delete its questions when a relationship or lookup row is removed; choose lifecycle rules deliberately."
+        }
+      ],
+      "markdown": "This is a JPA mapping problem even if Java compiles: a scalar String cannot be the target collection of @OneToMany. A reverse collection is optional. No entity code was changed by this review."
+    },
+    {
+      "record_id": "3_2",
+      "batch": 2,
+      "category": "Question types",
+      "problem": "Follow-up to 3: `Question.questionType` is a many-to-one association, but the Java mapping still allows null while `questions.question_type_id` is required in SQL.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Match requiredness",
+          "fix": "Tell JPA that this association is required, while retaining the NOT NULL constraint in the database. The association uses an existing QuestionType row, not a new enum value."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Understand the join-column default",
+          "fix": "There is currently no @JoinColumn. JPA derives a default from the field and referenced id; under Spring Boot’s default camel-case-to-underscore naming this is expected to become question_type_id. Do not assume that an omitted annotation is itself an error."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Make naming explicit if useful",
+          "fix": "An explicit @JoinColumn(name = \"question_type_id\", nullable = false) can document the intended column and avoid dependence on naming conventions. Use it with an appropriate non-optional many-to-one mapping and verify when JPA starts."
+        }
+      ],
+      "markdown": "The physical name is inferred from the documented naming rules and current configuration; JPA startup has not yet been verified against MySQL. [JPA JoinColumn defaults](https://jakarta.ee/specifications/platform/11/apidocs/jakarta/persistence/JoinColumn.html), [Spring Boot naming](https://docs.spring.io/spring-boot/4.2-SNAPSHOT/how-to/data-access.html)."
+    },
+    {
+      "record_id": "3_3",
+      "batch": 2,
+      "category": "Question types",
+      "problem": "Follow-up to 3: `QuestionType` has Lombok getters but no setters, and there is no QuestionType repository in the current source for looking up seeded rows by code.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Choose editable fields",
+          "fix": "If code and label should be editable, add setters or explicit methods for those fields. JPA itself can use field access here, so setters are an application design choice rather than a persistence requirement."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Exercise: find existing types",
+          "fix": "Create a QuestionType repository or another query that finds a row by its unique code. Resolve an existing row before assigning it to a Question; do not assume its generated id."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Preserve shared data",
+          "fix": "Avoid cascading removal from a Question to its shared QuestionType. Changing a type label affects every question that references that row."
+        }
+      ],
+      "markdown": "Write the repository and any desired accessors yourself; the complete exercise answer remains for a later batch. The four schema rows exist only after that SQL is actually run."
     },
     {
       "record_id": 4,
       "batch": 2,
       "category": "Departments",
-      "problem": "`Department` has no explicit table name, while the updated schema uses `departments`; the earlier schema had neither the table nor the join table that Teacher intends to use.",
+      "problem": "How can a Department expose its teachers, and when should the relationship use a join table versus a direct foreign key?",
       "fix_aspects": [
         {
           "logical_step": 1,
-          "aspect": "Inspect the new tables",
-          "fix": "`departments.id` is the numeric primary key; `departments.department_id` is a separate, unique human-facing code. `teacher_department.department_id` points to the numeric primary key, not that code."
+          "aspect": "Start with the cardinality",
+          "fix": "The current schema assumes many-to-many: one department can have many teachers, and one teacher can join many departments. If that is your rule, teacher_department already stores the links; no teacher-ID array or schema change is needed."
         },
         {
           "logical_step": 2,
-          "aspect": "Exercise: align Department",
-          "fix": "In `Department.java`, explicitly map `departments`, keep the generated numeric id and map the code and label with the nullability, uniqueness and lengths in the SQL."
+          "aspect": "Read the link rows",
+          "fix": "Each teacher_department row has department_id and teacher_id. The department_id here references departments.id (the numeric primary key), not departments.department_id (the separate human-facing code). Multiple rows for the same department represent its teacher collection."
         },
         {
           "logical_step": 3,
-          "aspect": "Exercise: connect teachers",
-          "fix": "Use the composite-key `teacher_department` table for the many-to-many relationship. Make Teacher the owning side; an inverse collection on Department is optional, not mandatory. Do not cascade removal from a teacher to shared department records."
+          "aspect": "Choose the owner",
+          "fix": "For a bidirectional many-to-many, pick one owning side. In the examples below Teacher.departments owns the relationship and names the existing join table. Department.teachers is the inverse side; its mappedBy value is the Java field name departments, not the SQL column name."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Keep both sides consistent",
+          "fix": "Write changes to Teacher.departments, the owning side, and keep Department.teachers in sync in Java if you use both directions. Merely adding to the inverse collection may not update the join table."
+        },
+        {
+          "logical_step": 5,
+          "aspect": "When to avoid a join table",
+          "fix": "If a teacher belongs to at most one department, model one-to-many instead: put a nullable or required department_id foreign key on teachers, map Teacher.department with @ManyToOne and @JoinColumn, and optionally map Department.teachers with @OneToMany(mappedBy = \"department\"). The present schema would need a data migration and then the join table could be retired. Before migrating, resolve any teachers currently linked to multiple departments."
+        },
+        {
+          "logical_step": 6,
+          "aspect": "Align the existing entity",
+          "fix": "Department.java still needs the explicit departments table name and its column constraints aligned. The examples illustrate the relationship fields; they are not complete replacement files."
         }
       ],
-      "markdown": "The join table assumes a teacher may belong to several departments and a department to several teachers, as suggested by the current Teacher class. If the business rule is one department per teacher, this schema choice should change. Write the Java mapping yourself; the complete answer is deferred to a later batch."
+      "markdown": "The Java collection holds Teacher objects, while each link is stored as a separate relational row. A JSON or array-like column is possible in some databases, but ordinary foreign keys cannot validate each ID inside such a value. The join table makes the links queryable and enforces their references and uniqueness. The examples use the new field name `departments`; the current Teacher field is named `department` and still needs the owning-side fix. [Jakarta ManyToMany](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/manytomany).",
+      "code_snippets": [
+        {
+          "title": "Illustrative link rows and query",
+          "file": "src/main/resources/static/schema.sql",
+          "placement": "Illustration only: schema.sql defines teacher_department; these sample rows and this query are not part of the file.",
+          "kind": "excerpt",
+          "code": "-- Example rows in teacher_department:\n-- department_id | teacher_id\n--       17      |     3\n--       17      |     7\n\nSELECT t.id\nFROM teachers t\nJOIN teacher_department td ON td.teacher_id = t.id\nWHERE td.department_id = 17;"
+        },
+        {
+          "title": "Teacher: owning side",
+          "file": "src/main/java/com/example/springbootij/entity/Teacher.java",
+          "placement": "Illustrative field inside Teacher; replace the current department field and import ArrayList and List. This example renames the field departments.",
+          "kind": "excerpt",
+          "code": "@Builder.Default\n@ManyToMany\n@JoinTable(name = \"teacher_department\",\n        joinColumns = @JoinColumn(name = \"teacher_id\"),\n        inverseJoinColumns = @JoinColumn(name = \"department_id\"))\nprivate List<Department> departments = new ArrayList<>();"
+        },
+        {
+          "title": "Department: inverse side",
+          "file": "src/main/java/com/example/springbootij/entity/Department.java",
+          "placement": "Illustrative field inside Department; import ArrayList and List. The value departments must match the field name shown in Teacher.",
+          "kind": "excerpt",
+          "code": "@Builder.Default\n@ManyToMany(mappedBy = \"departments\")\nprivate List<Teacher> teachers = new ArrayList<>();"
+        }
+      ]
     },
     {
       "record_id": 5,
       "batch": 2,
       "category": "Teacher and classes",
-      "problem": "`Teacher` contains a self-referential `teacher` mapping with `mappedBy = \"teacher_id\"`, and its department mapping declares both `mappedBy` and `@JoinTable`.",
+      "problem": "`Teacher` declares a self-referential `teacher` mapping with `mappedBy = \"teacher_id\"`; its User link and field naming should also be reviewed.",
       "fix_aspects": [
         {
           "logical_step": 1,
           "aspect": "Remove the unrelated self-reference",
-          "fix": "The existing schema gives a Teacher a User profile, not a one-to-one link from Teacher to another Teacher. Remove the self-reference unless a distinct business rule calls for it."
+          "fix": "The current design represents class participation through user-group memberships, not a one-to-one Teacher-to-Teacher field. Remove the self-reference unless another business rule calls for it."
         },
         {
           "logical_step": 2,
-          "aspect": "Fix relationship ownership",
-          "fix": "A `mappedBy` value is a Java relationship field on the owning side, not a SQL column. The owning side defines the join table; do not put `mappedBy` on that same side."
+          "aspect": "Align the user profile link",
+          "fix": "Map the non-null unique user_id one-to-one link and use conventional Java name id. Teacher groups and class memberships reach the teacher through that User."
         },
         {
           "logical_step": 3,
-          "aspect": "Align the user link",
-          "fix": "Map `user_id` exactly and enforce the existing non-null, unique one-to-one relationship in the Java mapping as well as the database. Rename `Id` to `id` for conventional Java naming."
+          "aspect": "Review department ownership",
+          "fix": "The existing department mapping combines mappedBy with @JoinTable and uses a SQL column as mappedBy. Problem 4 explains how to choose and name the owning side."
         }
       ],
-      "markdown": "Exercise: update `src/main/java/com/example/springbootij/entity/Teacher.java` yourself; a complete answer is deferred to a later batch. The schema links students to classes and classes to teachers; it does not require a direct teacher-to-student one-to-one mapping."
+      "markdown": "Exercise: update Teacher.java yourself; a complete answer is deferred to a later batch. Many teachers and teaching assistants can participate in a class through distinct user_group_memberships rows."
     },
     {
       "record_id": 6,
       "batch": 2,
-      "category": "Teacher and classes",
-      "problem": "`ClassGroup.teacherId` is declared as `Long` but annotated `@OneToOne`, and its join column is `id` rather than the schema’s nullable `teacher_id`.",
+      "category": "User groups",
+      "problem": "`ClassGroup` models one teacher via an invalid `@OneToOne` on a Long and targets the old `class_groups` table. The revised schema uses a shared UserGroup and membership model instead.",
       "fix_aspects": [
         {
           "logical_step": 1,
-          "aspect": "Match cardinality",
-          "fix": "One teacher can lead multiple class groups in the current schema. Model the reference as many class groups to one Teacher; absence of a teacher is allowed."
+          "aspect": "Understand the common group",
+          "fix": "user_groups stores id, name and group_type. CLASS and TEACHER are categories of the same kind of group; GENERAL is available for other user groups. A named TEACHER group can represent a teacher type."
         },
         {
           "logical_step": 2,
-          "aspect": "Exercise: edit the field",
-          "fix": "In `ClassGroup.java`, replace the annotated scalar with a Teacher association using `teacher_id`. Keep the group’s own `id` as its independent primary key. Align the name column length with the SQL."
+          "aspect": "Exercise: model the group",
+          "fix": "Create a UserGroup entity mapped to user_groups. Retire the old ClassGroup entity and its obsolete single-teacher mapping when the replacement is ready; the new schema no longer creates class_groups."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Exercise: model memberships",
+          "fix": "Create a separate UserGroupMembership entity for user_group_memberships. Its composite primary key is (group_id, user_id), and it references UserGroup and User. Because a membership also has membership_role, model it as an entity rather than only a bare @ManyToMany."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Assign the class role",
+          "fix": "For CLASS groups, use STUDENT, TEACHER or TEACHING_ASSISTANT for each membership. Several teachers or TAs can belong to one class, and each can join several classes. A membership role belongs to that group, not to the global user account."
         }
       ],
-      "markdown": "JPA relationship annotations target entity associations; a scalar Long can instead map a column without a relationship annotation, but it would not provide a Teacher object. Try the entity association yourself; the full answer is deferred to a later batch."
+      "markdown": "Example: a CLASS group named Class 3A may contain two TEACHER memberships, one TEACHING_ASSISTANT and many STUDENT memberships. The (group_id, user_id) key permits only one role per user in a given group; change the design if a person must hold multiple roles in the same group. Build the new entities yourself; complete answers are deferred to a later batch."
     },
     {
       "record_id": 7,
       "batch": 2,
       "category": "Student profiles",
-      "problem": "`Student` stores `userId` and `classGroupId` as scalar IDs. They can represent foreign keys, but they do not express or navigate the one-to-one User and optional many-to-one ClassGroup relationships in JPA.",
+      "problem": "`Student.classGroupId` describes a single class column that no longer exists in the revised schema. A student can belong to multiple classes or other groups through their User’s memberships.",
       "fix_aspects": [
         {
           "logical_step": 1,
           "aspect": "Exercise: model the profile",
-          "fix": "In `Student.java`, map the non-null unique `user_id` as a one-to-one User relationship. The student id remains a separate generated id; it is not the same database key as user_id."
+          "fix": "In Student.java, map the non-null unique user_id to User if object navigation is desired. Student.id is a separate generated profile id; the membership table stores users.id, not students.id."
         },
         {
           "logical_step": 2,
-          "aspect": "Exercise: model the class",
-          "fix": "Map nullable `class_group_id` as many-to-one ClassGroup if object navigation is desired. Do not also map writable scalar fields to the same columns."
+          "aspect": "Remove the single-class assumption",
+          "fix": "Remove classGroupId when updating the entity. Obtain a student’s classes and other groups through user_group_memberships, which has one row per group and user. Do not add a second writable mapping to the same foreign-key columns."
         },
         {
           "logical_step": 3,
-          "aspect": "Apply business rules separately",
-          "fix": "The foreign key does not guarantee that the referenced User has role STUDENT. Decide where to validate role/profile consistency; the database currently does not enforce it."
+          "aspect": "Validate roles and profiles",
+          "fix": "A membership row alone does not prove that a user has a Student profile or that its group role is appropriate. Enforce the chosen rules in application logic and tests."
         }
       ],
-      "markdown": "Scalar foreign keys are not automatically wrong, but they require manual lookups and do not describe JPA associations. Write the mapping yourself; the complete answer is deferred to a later batch."
+      "markdown": "The membership join allows many groups per student and many students per group. Existing class_group_id data must be converted to membership rows before the old column is removed in a migration. The Java changes remain an exercise for a later answer batch."
     },
     {
       "record_id": 8,
@@ -309,78 +424,103 @@
       "record_id": 12,
       "batch": 2,
       "category": "Build and startup",
-      "problem": "The project does not currently compile: besides UserRole, `QuestionnaireService` refers to a missing `TeacherRepository`. Its final dependencies also need initialization once that type is available.",
+      "problem": "A fresh compile still fails because `QuestionnaireService` refers to a missing `TeacherRepository`; the earlier UserRole annotation error has been fixed.",
       "fix_aspects": [
         {
           "logical_step": 1,
           "aspect": "Exercise: create the repository",
-          "fix": "Create `src/main/java/com/example/springbootij/repository/TeacherRepository.java` as a Spring Data repository for Teacher with the correct id type. Import it in QuestionnaireService."
+          "fix": "Create src/main/java/com/example/springbootij/repository/TeacherRepository.java as a Spring Data repository for Teacher with the correct id type, and import it in QuestionnaireService."
         },
         {
           "logical_step": 2,
           "aspect": "Initialize service dependencies",
-          "fix": "Use an explicit constructor or Lombok’s required-arguments constructor to initialize both final fields. Add a Spring service annotation only when this class is ready to be managed and injected."
+          "fix": "The two final service fields need initialization once the missing type is available. Use an explicit constructor or Lombok’s required-arguments constructor; add a service annotation only when ready for injection."
         },
         {
           "logical_step": 3,
           "aspect": "Rebuild and continue",
-          "fix": "Run `./mvnw -DskipTests compile` again. Resolving compiler errors is a first step; JPA mapping and database configuration must also be valid before the application can start."
+          "fix": "Run a clean compile or compile a clean copy to avoid stale incremental output. Passing compilation is not proof of valid JPA mappings or a configured database."
         }
       ],
-      "markdown": "The missing symbol and UserRole annotation error were observed by running the compiler. The uninitialized final fields are visible in the source and may surface after the missing type is resolved. Write the repository yourself; its full answer is deferred to a later batch."
+      "markdown": "A clean copy was compiled during this review and reported the missing TeacherRepository. The uninitialized final fields are visible in source and may surface once that missing type is resolved. Write the repository yourself; the full answer is deferred to a later batch."
     },
     {
       "record_id": 13,
       "batch": 2,
       "category": "Schema and startup",
-      "problem": "The changed schema is a fresh-database reference, not a migration, and the current application properties do not configure a datasource or SQL initialization.",
+      "problem": "The updated schema is a fresh-database reference, not a migration. The Java entities and application datasource/initialization settings do not yet match it.",
       "fix_aspects": [
         {
           "logical_step": 1,
-          "aspect": "Understand what changed",
-          "fix": "The schema removes the old teachers.department text field, adds departments and teacher_department, replaces questions.question_type with question_type_id, and seeds four lookup rows. The Java entities are not yet aligned."
+          "aspect": "Understand the schema change",
+          "fix": "The schema uses user_groups and user_group_memberships instead of class_groups, class_groups.teacher_id and students.class_group_id. It also retains departments, teacher_department and the question_types lookup."
         },
         {
           "logical_step": 2,
-          "aspect": "Protect existing data",
-          "fix": "Do not run this CREATE TABLE script over an existing database. For existing data, create a reviewed migration that populates the new lookup and join tables, maps old values and validates data before dropping old columns."
+          "aspect": "Plan existing-data migration",
+          "fix": "For an existing database, create CLASS user_groups for the old class_groups. Convert each old class teacher_id through teachers.user_id and each old student class_group_id through students.user_id into appropriately typed membership rows. Preserve IDs or a mapping for other references, check duplicates and validate data before removing old structures."
         },
         {
           "logical_step": 3,
-          "aspect": "Choose initialization",
-          "fix": "The file is under `src/main/resources/static`, not the normal classpath root for Spring Boot schema initialization, and may be served as a static resource. Once mappings are complete, choose an explicit schema management strategy, configure a datasource, and run validation against the intended database."
+          "aspect": "Handle other prior schema changes",
+          "fix": "If migrating from the original design, also map any teachers.department values into departments/teacher_department and convert questions.question_type values to question_types ids. Do not run this fresh CREATE TABLE script over existing data."
         },
         {
           "logical_step": 4,
-          "aspect": "Test against MySQL",
-          "fix": "Use a new disposable MySQL database to run the DDL, verify the four seeded type codes and foreign keys, then start the application with schema validation once mappings and configuration are complete."
+          "aspect": "Choose initialization and validate",
+          "fix": "The file is under src/main/resources/static rather than the normal classpath root and may be served as a static resource. Configure a datasource and one schema management strategy. After the Java mapping exercises are complete, run the schema and test role/membership behavior on a disposable MySQL database."
         }
       ],
-      "markdown": "The file was updated on disk only; it was not executed against a database. Spring Boot defaults SQL initialization to embedded databases and supports explicit configuration for other databases. [Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html)."
+      "markdown": "Only the SQL file was changed; no database was altered. The script is not an existing-data migration. [Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html)."
     },
     {
       "record_id": 14,
       "batch": 2,
       "category": "User and roles",
-      "problem": "The schema records `users.role` and separate Teacher/Student profile rows, but no database constraint ensures that the role agrees with the profile.",
+      "problem": "`users.role`, Teacher/Student profiles, and per-group membership roles describe different things; the database does not ensure they agree.",
       "fix_aspects": [
         {
           "logical_step": 1,
-          "aspect": "Choose the intended policy",
-          "fix": "Decide whether a user may have one role only, whether users can be both teacher and student, and whether a profile is required immediately for that role."
+          "aspect": "Distinguish scopes",
+          "fix": "users.role is the application-wide role; membership_role describes a person’s part in a particular group; a named TEACHER group can represent a teacher type. These values do not automatically update each other."
         },
         {
           "logical_step": 2,
-          "aspect": "Enforce the chosen rule",
-          "fix": "Validate profile creation and role changes in the service layer and test the result. If stronger guarantees are required, revisit the schema design; a simple foreign key cannot compare the role value with the profile table."
+          "aspect": "Choose and enforce a policy",
+          "fix": "Decide whether a student account can be a teaching assistant, whether a Teacher profile is required for each class teacher or TA, and which roles are allowed in each group type. Validate the decisions in services and tests; the current foreign keys alone do not enforce them."
         },
         {
           "logical_step": 3,
           "aspect": "Avoid exposing password hashes",
-          "fix": "The User entity has a passwordHash getter. If users are returned from a controller or logged, use a response DTO and avoid putting the hash in output; the getter itself is not proof of a current leak."
+          "fix": "User has a passwordHash getter. If users are returned from a controller or logged, use a response DTO and avoid putting the hash in output; the getter itself is not proof of a current leak."
         }
       ],
-      "markdown": "This is a design decision, not a compiler error. The current enum supports one role value per user; the schema alone permits incompatible or multiple profile rows."
+      "markdown": "The schema allows one membership role per user per group and permits combinations that may be invalid for your application. This is a design and validation task, not a compiler error."
+    },
+    {
+      "record_id": 15,
+      "batch": 2,
+      "category": "User groups",
+      "problem": "Teacher types can be represented as named TEACHER user groups, while teaching or assisting a particular class is recorded separately on that class membership.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Create teacher-type groups",
+          "fix": "Create groups such as \"Mathematics teachers\" or \"Senior teachers\" with group_type TEACHER. A teacher can be a member of more than one type group, using the usual MEMBER role."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Assign class participation",
+          "fix": "Add the same user separately to each CLASS group, with TEACHER or TEACHING_ASSISTANT as membership_role. A type-group membership alone does not automatically place someone in a class."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Query and validate",
+          "fix": "Join memberships through users.id to the Teacher profile when the application needs teacher details. Validate who is eligible for teacher groups and class staff roles; no cross-table role check is defined in the SQL."
+        }
+      ],
+      "markdown": "Teacher-type groups describe classifications through group names; the global users.role and the role in a class remain separate. The schema does not seed specific teacher-type groups, because their names are not yet specified."
     }
-  ]
+  ],
+  "updated_at": "2026-12-09T08:50:47Z"
 }

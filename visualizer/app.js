@@ -22,6 +22,8 @@ const state = {
 };
 
 const $ = (sel) => document.querySelector(sel);
+// Legacy records use numbers; follow-up records can use IDs such as "3_1".
+const recordKey = (record) => String(record.record_id);
 
 /* Phone layout only — desktop keeps the side-by-side master/detail. */
 const PHONE_QUERY = '(max-width: 900px)';
@@ -207,6 +209,7 @@ function filteredRecords() {
     if (!q) return true;
 
     const haystack = [
+      r.record_id,
       r.category,
       r.problem,
       r.markdown,
@@ -324,10 +327,10 @@ function renderList() {
     // Flat list — no category group headers. Each row is colour-coded
     // by category instead (chips above act as the legend).
     list.innerHTML = pageRecords.map((r) => `
-          <button class="rec" role="option" data-id="${r.record_id}"
-                  aria-selected="${r.record_id === state.selectedId}"
+          <button class="rec" role="option" data-id="${escapeHtml(recordKey(r))}"
+                  aria-selected="${recordKey(r) === state.selectedId}"
                   style="--cat:${catVar(r.category)}">
-            <span class="rec-id">#${r.record_id}</span>
+            <span class="rec-id">#${escapeHtml(recordKey(r))}</span>
             <span class="rec-problem">${escapeHtml(plainMarkdown(r.problem ?? ''))}</span>
           </button>`).join('');
   }
@@ -347,13 +350,13 @@ function renderDetail() {
   const detail = $('#detail');
   const recs = filteredRecords();
 
-  let rec = recs.find((r) => r.record_id === state.selectedId);
+  let rec = recs.find((r) => recordKey(r) === state.selectedId);
   if (!rec) {
     rec = pageSlice(recs).pageRecords[0] ?? null;
-    state.selectedId = rec?.record_id ?? null;
+    state.selectedId = rec ? recordKey(rec) : null;
     // keep the sidebar highlight in sync when selection fell off the page
     document.querySelectorAll('.rec').forEach((el) => {
-      el.setAttribute('aria-selected', String(Number(el.dataset.id) === state.selectedId));
+      el.setAttribute('aria-selected', String(el.dataset.id === state.selectedId));
     });
   }
 
@@ -414,7 +417,7 @@ function renderDetail() {
   detail.innerHTML = `
     <button class="back-btn" id="back-btn" type="button">‹ Back to list</button>
     <div class="detail-head" style="--cat:${catVar(rec.category)}">
-      <h1 class="detail-title">Problem <span class="num">${rec.record_id}</span></h1>
+      <h1 class="detail-title">Problem <span class="num">${escapeHtml(recordKey(rec))}</span></h1>
       <span class="detail-cat">${escapeHtml(rec.category ?? '')}</span>
     </div>
 
@@ -451,7 +454,7 @@ function renderDetail() {
 function selectRecord(id) {
   state.selectedId = id;
   document.querySelectorAll('.rec').forEach((el) => {
-    el.setAttribute('aria-selected', String(Number(el.dataset.id) === id));
+    el.setAttribute('aria-selected', String(el.dataset.id === id));
   });
   renderDetail();
   $('#detail').focus({ preventScroll: true });
@@ -477,9 +480,9 @@ function backToList() {
 function moveSelection(delta) {
   const recs = pageSlice(filteredRecords()).pageRecords;
   if (!recs.length) return;
-  const idx = recs.findIndex((r) => r.record_id === state.selectedId);
+  const idx = recs.findIndex((r) => recordKey(r) === state.selectedId);
   const next = Math.min(Math.max(idx + delta, 0), recs.length - 1);
-  if (recs[next].record_id !== state.selectedId) selectRecord(recs[next].record_id);
+  if (recordKey(recs[next]) !== state.selectedId) selectRecord(recordKey(recs[next]));
 }
 
 /* ------------------------------------------------------------
@@ -531,7 +534,7 @@ function bindEvents() {
 
   $('#record-list').addEventListener('click', (e) => {
     const rec = e.target.closest('.rec');
-    if (rec) openRecord(Number(rec.dataset.id));
+    if (rec) openRecord(rec.dataset.id);
   });
 
   // Delegated: the back button is re-created on every renderDetail().
@@ -589,7 +592,7 @@ function bindEvents() {
       return;
     }
     if (e.target.closest('.snippet-copy') && snippetBox) {
-      const rec = filteredRecords().find((r) => r.record_id === state.selectedId);
+      const rec = filteredRecords().find((r) => recordKey(r) === state.selectedId);
       const snippet = rec && snippetsFor(rec).filter((s) => typeof s.code === 'string' && s.code)[Number(snippetBox.dataset.snippetIndex)];
       if (snippet?.code) {
         navigator.clipboard.writeText(snippet.code).then(() => {

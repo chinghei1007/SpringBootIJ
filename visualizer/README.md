@@ -52,6 +52,7 @@ On screens up to 900px wide, selecting a record opens its detail and hides the l
 - `index.html`, `styles.css`, `app.js` — the web UI.
 - `batch-01-entity-design-review.json` — Batch 1: all issues raised in this conversation, grouped into one batch.
 - `batch-02-entity-and-schema-review.json` — Batch 2: current findings, exercises, and the database-backed question-type design.
+- `examples/relationship-proposal/` — standalone example entities for the proposed teacher, department, group and student relationships; these are not application source files.
 
 ## Batch file format
 
@@ -69,7 +70,7 @@ Each batch is one JSON file, named after the batch title:
 
 ### Record fields
 
-- `record_id` (number): sequential id inside the batch.
+- `record_id` (number or string): unique id inside the batch. Use an integer for an original issue and a string such as `"3_1"` for a follow-up to issue 3. Keep follow-ups next to their parent in the array.
 - `batch` (number): batch number the record belongs to.
 - `category` (string): problem category, e.g. Identity, Relationships, Questionnaire, Schema.
 - `problem` (string): markdown text describing the problem.
@@ -101,6 +102,7 @@ For example:
 ## How to generate content
 
 - One record per problem.
+- When an original issue has been addressed, mark it resolved and keep any distinct remaining work as numbered follow-ups (for example, `3_1`, `3_2`) in the same batch.
 - Order fix aspects by logical flow (dependency order of fixes).
 - Add labeled snippets only when helpful. Include exact paths and placement instructions; mark a snippet `full_file` only when it really is the complete file. For exercises, explain the task without including the answer until a later batch.
 

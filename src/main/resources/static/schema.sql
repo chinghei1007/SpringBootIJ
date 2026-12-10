@@ -47,27 +47,40 @@ CREATE TABLE teacher_department (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ─────────────────────────────────────────────────────────────
--- 3. class_groups  (a class, led by a teacher)
+-- 3. user_groups (shared model for classes, teacher types and other groups)
 -- ─────────────────────────────────────────────────────────────
-CREATE TABLE class_groups (
+CREATE TABLE user_groups (
     id         BIGINT AUTO_INCREMENT PRIMARY KEY,
     name       VARCHAR(150) NOT NULL,
-    teacher_id BIGINT,
-    CONSTRAINT fk_class_groups_teacher
-        FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE SET NULL
+    group_type ENUM('GENERAL','CLASS','TEACHER') NOT NULL DEFAULT 'GENERAL'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ─────────────────────────────────────────────────────────────
--- 4. students  (1:1 extension of users, belongs to a class)
+-- 4. students  (1:1 extension of users; groups are memberships below)
 -- ─────────────────────────────────────────────────────────────
 CREATE TABLE students (
-    id             BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id        BIGINT NOT NULL UNIQUE,
-    class_group_id BIGINT,
+    id      BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE,
     CONSTRAINT fk_students_user
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_students_class
-        FOREIGN KEY (class_group_id) REFERENCES class_groups(id) ON DELETE SET NULL
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- A user may join many groups; each group may contain many users. Class
+-- memberships distinguish students, teachers and teaching assistants.
+-- A TEACHER group can represent a teacher type through its name; its
+-- members normally use MEMBER. Membership role is local to a group and
+-- is independent of the user's application-wide users.role.
+CREATE TABLE user_group_memberships (
+    group_id BIGINT NOT NULL,
+    user_id  BIGINT NOT NULL,
+    membership_role ENUM('MEMBER','STUDENT','TEACHER','TEACHING_ASSISTANT')
+        NOT NULL DEFAULT 'MEMBER',
+    PRIMARY KEY (group_id, user_id),
+    KEY idx_group_memberships_user (user_id, group_id),
+    CONSTRAINT fk_group_membership_group
+        FOREIGN KEY (group_id) REFERENCES user_groups(id) ON DELETE CASCADE,
+    CONSTRAINT fk_group_membership_user
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ─────────────────────────────────────────────────────────────
