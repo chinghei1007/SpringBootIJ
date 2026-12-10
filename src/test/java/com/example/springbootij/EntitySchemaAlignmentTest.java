@@ -87,15 +87,27 @@ class EntitySchemaAlignmentTest {
 
             QuestionType type = session.createQuery("from QuestionType q where q.code = :code", QuestionType.class)
                     .setParameter("code", "SINGLE_CHOICE").getSingleResult();
+            QuestionType textType = session.createQuery("from QuestionType q where q.code = :code", QuestionType.class)
+                    .setParameter("code", "TEXT").getSingleResult();
+            OptionGroup optionGroup = OptionGroup.builder().name("Subjects").build();
+            optionGroup.addOption(QuestionOption.builder().optionText("Math").optionValue("math").build());
+            optionGroup.addOption(QuestionOption.builder().optionText("Science").optionValue("science").build());
+            session.persist(optionGroup);
+
             Questionnaire questionnaire = Questionnaire.builder().title("Survey").teacher(teacher).build();
-            Question question = Question.builder().questionText("Choose a subject").questionType(type).build();
-            QuestionOption option = QuestionOption.builder().optionText("Math").optionValue("math").build();
-            question.addOption(option);
+            Question question = Question.builder().questionText("Choose a subject").questionType(type)
+                    .optionGroup(optionGroup).build();
             questionnaire.addQuestion(question);
             Question another = Question.builder().questionText("Choose another subject").questionType(type)
-                    .orderIndex(1).build();
+                    .optionGroup(optionGroup).orderIndex(1).build();
             questionnaire.addQuestion(another);
+            questionnaire.addQuestion(Question.builder().questionText("Why?").questionType(textType)
+                    .orderIndex(2).build());
             session.persist(questionnaire);
+            Questionnaire anotherQuestionnaire = Questionnaire.builder().title("Second survey").teacher(teacher).build();
+            anotherQuestionnaire.addQuestion(Question.builder().questionText("Preferred subject")
+                    .questionType(type).optionGroup(optionGroup).build());
+            session.persist(anotherQuestionnaire);
             transaction.commit();
 
             Long teacherId = teacher.getId();
@@ -104,6 +116,9 @@ class EntitySchemaAlignmentTest {
             Long generalGroupId = generalGroup.getId();
             Long studentId = student.getId();
             Long questionnaireId = questionnaire.getId();
+            Long anotherQuestionnaireId = anotherQuestionnaire.getId();
+            Long questionId = question.getId();
+            Long optionGroupId = optionGroup.getId();
             session.clear();
 
             assertThat(session.createQuery("select count(d) from Teacher t join t.departments d where t.id = :id", Long.class)
@@ -121,13 +136,18 @@ class EntitySchemaAlignmentTest {
             assertThat(defaultMembership.getRole()).isEqualTo(UserGroupMembership.MembershipRole.MEMBER);
             Questionnaire loaded = session.find(Questionnaire.class, questionnaireId);
             assertThat(loaded.getCreatedAt()).isNotNull();
-            assertThat(loaded.getQuestions()).hasSize(2);
+            assertThat(loaded.getQuestions()).hasSize(3);
             assertThat(loaded.getQuestions().getFirst().getQuestionType().getCode()).isEqualTo("SINGLE_CHOICE");
             assertThat(loaded.getQuestions().get(1).getQuestionType().getId())
                     .isEqualTo(loaded.getQuestions().getFirst().getQuestionType().getId());
-            assertThat(loaded.getQuestions().getFirst().getOptions()).hasSize(1);
-            assertThat(loaded.getQuestions().getFirst().getOptions().getFirst().getQuestion().getId())
-                    .isEqualTo(loaded.getQuestions().getFirst().getId());
+            assertThat(loaded.getQuestions().getFirst().getOptionGroup().getId()).isEqualTo(optionGroupId);
+            assertThat(loaded.getQuestions().get(1).getOptionGroup().getId()).isEqualTo(optionGroupId);
+            assertThat(loaded.getQuestions().get(2).getOptionGroup()).isNull();
+            assertThat(loaded.getQuestions().getFirst().getOptionGroup().getOptions()).hasSize(2);
+            assertThat(loaded.getQuestions().getFirst().getOptionGroup().getOptions().getFirst()
+                    .getOptionGroup().getId()).isEqualTo(optionGroupId);
+            assertThat(session.find(Questionnaire.class, anotherQuestionnaireId).getQuestions().getFirst()
+                    .getOptionGroup().getId()).isEqualTo(optionGroupId);
 
             try (var connection = DriverManager.getConnection(url, "sa", "")) {
                 assertThatThrownBy(() -> {
@@ -151,7 +171,37 @@ class EntitySchemaAlignmentTest {
                         statement.executeUpdate();
                     }
                 }).isInstanceOf(SQLException.class);
+                assertThatThrownBy(() -> {
+                    try (var statement = connection.prepareStatement("DELETE FROM option_groups WHERE id = ?")) {
+                        statement.setLong(1, optionGroupId);
+                        statement.executeUpdate();
+                    }
+                }).isInstanceOf(SQLException.class);
+                assertThatThrownBy(() -> {
+                    try (var statement = connection.prepareStatement(
+                            "INSERT INTO question_options(option_group_id, option_text, option_value) VALUES (-1, 'x', 'x')")) {
+                        statement.executeUpdate();
+                    }
+                }).isInstanceOf(SQLException.class);
             }
+
+            var deleteTransaction = session.beginTransaction();
+            session.remove(session.find(Question.class, questionId));
+            deleteTransaction.commit();
+            session.clear();
+            assertThat(session.find(OptionGroup.class, optionGroupId).getOptions()).hasSize(2);
+            assertThat(session.find(Questionnaire.class, questionnaireId).getQuestions().getFirst()
+                    .getOptionGroup().getId()).isEqualTo(optionGroupId);
+
+            var editTransaction = session.beginTransaction();
+            OptionGroup sharedGroup = session.find(OptionGroup.class, optionGroupId);
+            sharedGroup.removeOption(sharedGroup.getOptions().getFirst());
+            editTransaction.commit();
+            session.clear();
+            assertThat(session.find(Questionnaire.class, questionnaireId).getQuestions().getFirst()
+                    .getOptionGroup().getOptions()).hasSize(1);
+            assertThat(session.find(Questionnaire.class, anotherQuestionnaireId).getQuestions().getFirst()
+                    .getOptionGroup().getOptions()).hasSize(1);
         } finally {
             StandardServiceRegistryBuilder.destroy(registry);
         }
@@ -163,6 +213,7 @@ class EntitySchemaAlignmentTest {
                 .addAnnotatedClass(Department.class).addAnnotatedClass(UserGroup.class)
                 .addAnnotatedClass(UserGroupMembership.class).addAnnotatedClass(Student.class)
                 .addAnnotatedClass(QuestionType.class).addAnnotatedClass(Questionnaire.class)
-                .addAnnotatedClass(Question.class).addAnnotatedClass(QuestionOption.class);
+                .addAnnotatedClass(Question.class).addAnnotatedClass(OptionGroup.class)
+                .addAnnotatedClass(QuestionOption.class);
     }
 }

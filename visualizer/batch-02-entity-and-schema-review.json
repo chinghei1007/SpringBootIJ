@@ -379,27 +379,58 @@
       "record_id": 10,
       "batch": 2,
       "category": "Options and ownership",
-      "problem": "`QuestionOption` correctly points to its owning Question and maps required option text/value, but adding an option only to `Question.options` does not set the required `question_id`.",
+      "problem": "Historical (superseded): `QuestionOption` correctly points to its owning Question and maps required option text/value, but adding an option only to `Question.options` does not set the required `question_id`.",
       "fix_aspects": [
         {
           "logical_step": 1,
           "aspect": "Exercise: maintain both sides",
-          "fix": "Create add/remove methods on Question that update both its collection and `option.question`. With orphanRemoval, removing an existing option from the collection schedules deletion; use that intentionally."
+          "fix": "Historical: Create add/remove methods on Question that update both its collection and `option.question`. With orphanRemoval, removing an existing option from the collection schedules deletion; use that intentionally."
         },
         {
           "logical_step": 2,
           "aspect": "Validate by type",
-          "fix": "Require options for the appropriate choice codes, and decide whether text or rating questions allow options. Neither the JPA relationship nor current SQL enforces this rule."
+          "fix": "Historical: Require options for the appropriate choice codes, and decide whether text or rating questions allow options. Neither the JPA relationship nor current SQL enforces this rule."
         },
         {
           "logical_step": 3,
           "aspect": "Consider ordering",
-          "fix": "The schema has no option order field. Add one only if presentation order must be stable and independently controlled."
+          "fix": "Historical: The schema has no option order field. Add one only if presentation order must be stable and independently controlled."
         }
       ],
-      "markdown": "QuestionOption itself has a valid `@ManyToOne` shape for the existing foreign key; the issue is how the two sides are used. The complete helper-method exercise can be checked in a later batch.",
+      "markdown": "Historical finding: options used to point directly to Question. This was replaced by OptionGroup during the Batch 4 extension; do not apply the old Question helper exercise to the current source.",
+      "review_status": "Superseded",
+      "status_note": "This historical question-owned option design was replaced by reusable OptionGroup. See follow-up 10_1 for the new design and remaining rules."
+    },
+    {
+      "record_id": "10_1",
+      "batch": 2,
+      "category": "Options and ownership",
+      "problem": "Follow-up to 10: reusable named OptionGroup entities now own options and multiple questions can reference one group.",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Understand the new references",
+          "fix": "Question.optionGroup is an optional many-to-one link. QuestionOption.optionGroup is required, and OptionGroup.options is its inverse collection. OptionGroup.addOption/removeOption maintain both sides."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Finish service rules",
+          "fix": "Decide which QuestionType codes require, permit or forbid an option group; the current entities and SQL do not enforce those cross-table rules."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Plan shared changes and ordering",
+          "fix": "Changing a group affects all questions referring to it. Decide whether published questions need immutable versions or snapshots and whether option order must be stored explicitly."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Preserve old data",
+          "fix": "The fresh reference SQL is not a migration. An existing question-owned options schema needs a reviewed data migration that maps each old question to a new group before removing question_id."
+        }
+      ],
+      "markdown": "The Hibernate/H2 alignment test validates the reference schema and shared-group behavior. No external database was changed; MySQL and existing-data migration remain unverified.",
       "review_status": "Partly open",
-      "status_note": "Bidirectional add/remove helpers exist; enforcing question-type-specific options remains a later service rule."
+      "status_note": "Entity and fresh schema are updated and tested in H2; business rules, ordering/versioning decisions and existing-data migration remain."
     },
     {
       "record_id": 11,
@@ -425,7 +456,7 @@
         {
           "logical_step": 4,
           "aspect": "Preserve initialized lists",
-          "fix": "For a class-level Lombok builder, initialized collection fields need `@Builder.Default` if omitted values should use the initializer. This applies to Question.options, Questionnaire.questions and Teacher.department in the current code. Keep both sides of relationships in sync after creation."
+          "fix": "For a class-level Lombok builder, initialized collection fields need @Builder.Default if omitted values should use the initializer. Current examples include OptionGroup.options, Questionnaire.questions and Teacher.departments. Keep both sides of relationships in sync after creation."
         }
       ],
       "markdown": "Examples below are excerpts, not replacement files. Pick the annotations based on a class’s construction needs; do not add all three automatically. [Lombok constructors](https://projectlombok.org/features/constructor), [Lombok Builder](https://projectlombok.org/features/Builder), [Jakarta entity requirements](https://jakarta.ee/learn/docs/jakartaee-tutorial/current/persist/persistence-intro/persistence-intro.html).",
@@ -452,27 +483,27 @@
       "record_id": 12,
       "batch": 2,
       "category": "Build and startup",
-      "problem": "The placeholder service now compiles; creating a TeacherRepository remains an exercise for the repository lessons.",
+      "problem": "TeacherRepository now exists, but a derived query refers to a missing Teacher property and prevents Spring from starting.",
       "fix_aspects": [
         {
           "logical_step": 1,
-          "aspect": "Exercise: create the repository",
-          "fix": "Create src/main/java/com/example/springbootij/repository/TeacherRepository.java as a Spring Data repository for Teacher with the correct id type, and import it in QuestionnaireService."
+          "aspect": "Review the existing teacher repository",
+          "fix": "Open TeacherRepository.java and compare its method names and parameter types with Teacher.java. The current department lookup needs the mapped departments property."
         },
         {
           "logical_step": 2,
           "aspect": "Initialize service dependencies",
-          "fix": "The two final service fields need initialization once the missing type is available. Use an explicit constructor or Lombok’s required-arguments constructor; add a service annotation only when ready for injection."
+          "fix": "QuestionnaireService is currently a constructor-injected placeholder. Add a TeacherRepository dependency only when a service use case actually needs it."
         },
         {
           "logical_step": 3,
           "aspect": "Rebuild and continue",
-          "fix": "Run a clean compile or compile a clean copy to avoid stale incremental output. Passing compilation is not proof of valid JPA mappings or a configured database."
+          "fix": "Run a clean build after reviewing the repository queries. Java compilation alone does not prove Spring can create derived queries or that a database is configured."
         }
       ],
-      "markdown": "A clean copy was compiled during this review and reported the missing TeacherRepository. The uninitialized final fields are visible in source and may surface once that missing type is resolved. Write the repository yourself; the full answer is deferred to a later batch.",
+      "markdown": "The original missing-repository compile problem was addressed. The current repository still needs query-name corrections; Batch 4 reviews the present code without changing the exercise for you.",
       "review_status": "Partly open",
-      "status_note": "The placeholder service now compiles; creating TeacherRepository is intentionally left as a learning exercise."
+      "status_note": "TeacherRepository now exists, but findByDepartment refers to a missing property and prevents startup. The service remains a placeholder."
     },
     {
       "record_id": 13,
@@ -483,7 +514,7 @@
         {
           "logical_step": 1,
           "aspect": "Understand the schema change",
-          "fix": "The schema uses user_groups and user_group_memberships instead of class_groups, class_groups.teacher_id and students.class_group_id. It also retains departments, teacher_department and the question_types lookup."
+          "fix": "The current fresh schema uses user_groups, user_group_memberships and students.class_group_id, plus teacher_department, question_types and reusable option_groups. Review the old design before planning a migration."
         },
         {
           "logical_step": 2,
@@ -499,11 +530,16 @@
           "logical_step": 4,
           "aspect": "Choose initialization and validate",
           "fix": "The file is under src/main/resources/static rather than the normal classpath root and may be served as a static resource. Configure a datasource and one schema management strategy. After the Java mapping exercises are complete, run the schema and test role/membership behavior on a disposable MySQL database."
+        },
+        {
+          "logical_step": 5,
+          "aspect": "Migrate old question-owned options",
+          "fix": "If an existing database has question_options.question_id, first create a group for each question with options and record the old-question-to-new-group mapping. Populate questions.option_group_id and question_options.option_group_id, verify all rows and links, then remove the old column only after a reviewed migration. Consolidating shared groups is a separate decision."
         }
       ],
       "markdown": "Only the SQL file was changed; no database was altered. The script is not an existing-data migration. [Spring Boot database initialization](https://docs.spring.io/spring-boot/how-to/data-initialization.html).",
       "review_status": "Open",
-      "status_note": "MySQL datasource setup, safe migration and validation against MySQL remain; schema.sql is still under static."
+      "status_note": "MySQL datasource setup, migration—including old question-owned options—and validation against MySQL remain; schema.sql is still under static."
     },
     {
       "record_id": 14,

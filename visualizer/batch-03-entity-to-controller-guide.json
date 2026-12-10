@@ -48,12 +48,12 @@
         {
           "logical_step": 2,
           "aspect": "Batch 1 still open",
-          "fix": "Issue 8 is partly open: TeacherRepository is not yet written, and MySQL setup, schema initialization and an existing-data migration are not completed. The missing repository no longer breaks compilation because the unused reference was removed from the placeholder service."
+          "fix": "Issue 8 remains partly open: TeacherRepository now exists but one query references a missing property, while MySQL setup, schema initialization and an existing-data migration are not completed."
         },
         {
           "logical_step": 3,
           "aspect": "Batch 2 still open",
-          "fix": "Issues 3_3, 12 and 15 include repository/query exercises. Issue 10 still needs rules for which question types require or permit options. Issue 13 covers MySQL setup, migration and MySQL verification. Issue 14 covers group/role consistency and password-safe responses."
+          "fix": "Issues 3_3, 12 and 15 include repository/query exercises. Issue 10_1 covers reusable option-group business rules, ordering/versioning and migration. Issue 13 covers MySQL setup and migrations; issue 14 covers group/role consistency and safe responses."
         },
         {
           "logical_step": 4,
@@ -87,7 +87,7 @@
         {
           "logical_step": 4,
           "aspect": "Try it",
-          "fix": "Open the entities and schema side by side. For Question, identify which three fields are basic values and which two fields reference other entities."
+          "fix": "Open the entities and schema side by side. For Question, identify the basic values and the three references: questionnaire, questionType and optional optionGroup."
         }
       ],
       "markdown": "The alignment test uses Hibernate schema validation and exercises persisted relationships against a normalized copy of the SQL in H2 MySQL mode. This is not a MySQL integration test.",
@@ -97,7 +97,7 @@
           "file": "src/main/resources/static/schema.sql",
           "placement": "Teaching map of the current entities and SQL tables; this is a reference, not SQL to paste.",
           "kind": "excerpt",
-          "code": "User                  -> users\nTeacher               -> teachers              (user_id -> users.id)\nDepartment            -> departments\nTeacher.departments   -> teacher_department    (teacher_id, department_id)\nUserGroup             -> user_groups\nUserGroupMembership   -> user_group_memberships (user_id, group_id, membership_role)\nStudent               -> students              (user_id, class_group_id)\nQuestionnaire         -> questionnaires        (teacher_id -> teachers.id)\nQuestion              -> questions             (questionnaire_id, question_type_id)\nQuestionType          -> question_types\nQuestionOption        -> question_options      (question_id -> questions.id)"
+          "code": "User                  -> users\nTeacher               -> teachers              (user_id -> users.id)\nDepartment            -> departments\nTeacher.departments   -> teacher_department    (teacher_id, department_id)\nUserGroup             -> user_groups\nUserGroupMembership   -> user_group_memberships (user_id, group_id, membership_role)\nStudent               -> students              (user_id, class_group_id)\nQuestionnaire         -> questionnaires        (teacher_id -> teachers.id)\nQuestion              -> questions             (questionnaire_id, question_type_id, option_group_id)\nQuestionType          -> question_types\nOptionGroup           -> option_groups\nQuestionOption        -> question_options      (option_group_id -> option_groups.id)"
         }
       ]
     },
@@ -334,12 +334,12 @@
           "fix": "Open the existing interface and name two inherited operations that do not need to be declared again. Explain how its type arguments relate to Questionnaire."
         }
       ],
-      "markdown": "[Spring Data JPA reference](https://docs.spring.io/spring-data/jpa/reference/repositories/core-concepts.html).",
+      "markdown": "The repository snapshot is historical; the Batch 4 extension reviews the current repository files. [Spring Data JPA reference](https://docs.spring.io/spring-data/jpa/reference/repositories/core-concepts.html).",
       "code_snippets": [
         {
           "title": "Existing QuestionnaireRepository",
           "file": "src/main/java/com/example/springbootij/repository/QuestionnaireRepository.java",
-          "placement": "Current complete repository file; read it, rather than creating a duplicate.",
+          "placement": "Historical complete snapshot from Batch 3; the existing file may contain additional methods. Compare it with the current source rather than replacing that file.",
           "kind": "full_file",
           "code": "package com.example.springbootij.repository;\n\nimport com.example.springbootij.entity.Questionnaire;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\nimport java.util.List;\n\npublic interface QuestionnaireRepository extends JpaRepository<Questionnaire, Long> {\n    List<Questionnaire> findByTeacherId(Long teacherId);\n    List<Questionnaire> findByTitleContaining(String keyword);\n}"
         }
@@ -383,7 +383,7 @@
         {
           "logical_step": 1,
           "aspect": "Create the file yourself",
-          "fix": "Create TeacherRepository.java under src/main/java/com/example/springbootij/repository, using the same package and interface style as QuestionnaireRepository."
+          "fix": "TeacherRepository.java now exists under src/main/java/com/example/springbootij/repository. Compare your current interface with the exercise and review its queries in the Batch 4 extension."
         },
         {
           "logical_step": 2,
@@ -401,12 +401,12 @@
           "fix": "Compile and write an isolated repository test. Verify that a user ID and a teacher ID are not accidentally treated as interchangeable. Do not add a controller until this works."
         }
       ],
-      "markdown": "The repository is intentionally not implemented by this batch. TeacherRepository was removed as an unresolved field from the empty service so the current project can compile; add the dependency back through constructor injection when a service actually needs it.",
+      "markdown": "The repository file exists now, but findByDepartment currently references a nonexistent Teacher property. The Batch 4 extension explains how to review it. Add a service dependency only when a use case actually needs it.",
       "code_snippets": [
         {
           "title": "Repository exercise scaffold",
           "file": "src/main/java/com/example/springbootij/repository/TeacherRepository.java",
-          "placement": "New file for a future exercise; this scaffold is not currently implemented. Add imports and your lookup method yourself.",
+          "placement": "Historical incomplete exercise scaffold, not a replacement for the TeacherRepository.java you have since created.",
           "kind": "excerpt",
           "code": "// In package com.example.springbootij.repository\npublic interface TeacherRepository extends JpaRepository<Teacher, Long> {\n    // Exercise: find a teacher using the associated User's ID.\n}"
         }
@@ -455,7 +455,7 @@
         {
           "logical_step": 2,
           "aspect": "Walk through creation",
-          "fix": "Find the Teacher by its profile ID; find the requested QuestionType by code; construct the questionnaire and questions; use addQuestion and addOption to keep both sides of relationships consistent; save at the appropriate boundary."
+          "fix": "Find the Teacher by profile ID and QuestionType by code. When a question uses choices, find an existing OptionGroup or create and save one separately, then assign it to each question that shares it. Use Questionnaire.addQuestion and OptionGroup.addOption to keep their respective relationships consistent."
         },
         {
           "logical_step": 3,
@@ -546,7 +546,7 @@
         {
           "logical_step": 1,
           "aspect": "Current evidence",
-          "fix": "The entity alignment test initializes an H2 database from the project SQL after removing MySQL-only database/engine clauses, validates mappings, and checks teacher departments, class memberships, a student class and question/options persistence."
+          "fix": "The entity alignment test initializes H2 from the project SQL after removing MySQL-only database/engine clauses, validates mappings, and checks relationships including two questions sharing an option group."
         },
         {
           "logical_step": 2,
@@ -561,7 +561,7 @@
         {
           "logical_step": 4,
           "aspect": "Run the project",
-          "fix": "Use ./mvnw verify for the current automated build. Once MySQL is deliberately configured, test the actual reference schema in a disposable MySQL database before relying on it."
+          "fix": "Run ./mvnw -Dtest=EntitySchemaAlignmentTest test for the mapping check. Full ./mvnw verify currently fails when Spring creates invalid repository queries; after correcting them, run it again. Later validate against a disposable MySQL database."
         }
       ],
       "markdown": "The test-only H2 dependency and configuration are for automated testing; they do not configure the application’s real MySQL connection."

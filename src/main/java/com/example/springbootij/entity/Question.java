@@ -3,9 +3,6 @@ package com.example.springbootij.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.util.ArrayList;
-import java.util.List;
-
 @Entity
 @Table(name = "questions")
 @Getter @NoArgsConstructor @AllArgsConstructor @Builder
@@ -31,18 +28,9 @@ public class Question {
     @JoinColumn(name = "questionnaire_id", nullable = false)
     private Questionnaire questionnaire;
 
-    @Builder.Default
-    @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<QuestionOption> options = new ArrayList<>();
-
-    public void addOption(QuestionOption option) {
-        options.add(option);
-        option.setQuestion(this);
-    }
-
-    public void removeOption(QuestionOption option) {
-        if (options.remove(option)) {
-            option.setQuestion(null);
-        }
-    }
+    // Shared option groups have their own lifecycle and may be used by many questions.
+    @Setter
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "option_group_id")
+    private OptionGroup optionGroup;
 }
