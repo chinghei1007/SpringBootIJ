@@ -1,0 +1,550 @@
+{
+  "batch": 4,
+  "kind": "guide",
+  "timestamp": "2026-12-10T11:07:57Z",
+  "title": "Repository Setup and Practice",
+  "source": "SpringBootIJ repositories, entities, schema and repository exercises from Batch 3",
+  "records": [
+    {
+      "record_id": 1,
+      "batch": 4,
+      "category": "Start here",
+      "problem": "A repository is the doorway to stored entities",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Follow one request",
+          "fix": "For a future GET request: controller → service → repository → JPA/Hibernate → database. On the way back, the service can turn the data into a response DTO for the controller."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Name each job",
+          "fix": "The entity describes how a Java object maps to database rows. The repository declares data operations. The service coordinates a use case and its rules; the controller handles HTTP. Getters and setters access fields on an object; they do not route requests."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "See the project today",
+          "fix": "QuestionnaireRepository already exists. QuestionnaireService is only a plain placeholder: it has no @Service annotation or use cases. There is no questionnaire controller yet."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Study before implementing",
+          "fix": "Read each lesson in order. Answers to the Teacher and QuestionType exercises from Batch 3 are shown here. New exercises are left for you; this guide does not create or change your practice repositories or tests."
+        }
+      ],
+      "markdown": "First revisit Batch 3 lessons 3–11 if entity IDs, relationships or the request path are unclear."
+    },
+    {
+      "record_id": 2,
+      "batch": 4,
+      "category": "Setup",
+      "problem": "What does this project already provide?",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Dependencies",
+          "fix": "pom.xml already includes spring-boot-starter-data-jpa, the MySQL driver, the Spring Boot JPA test starter and test-only H2. Do not add another dependency just to declare a basic JPA repository."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Place repository interfaces",
+          "fix": "Application interfaces belong under src/main/java/com/example/springbootij/repository. Entities live in the sibling entity package; imports connect the interface to its entity."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Let Spring discover them",
+          "fix": "SpringBootIjApplication is in com.example.springbootij, above both packages. With the JPA starter and a configured datasource, Spring Boot can discover repository interfaces under that application package and create repository beans at startup."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Separate configuration from code",
+          "fix": "The main application has no MySQL datasource configured. src/main/resources/static/schema.sql is a fresh-database reference script, not an automatic database setup or an existing-data migration. The H2 test configuration is separate."
+        }
+      ],
+      "markdown": "This project currently uses Spring Boot 4.2.0 and Java 25. Adding an interface alone does not create a database, initialize the schema or create an HTTP endpoint."
+    },
+    {
+      "record_id": 3,
+      "batch": 4,
+      "category": "Setup",
+      "problem": "Read the repository that already exists",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Open the file",
+          "fix": "The complete snapshot below shows QuestionnaireRepository.java at the start of Batch 4. Open the existing file in your project and compare it with this snapshot; it may have changed as you practice. Do not create a duplicate interface."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Identify the contract",
+          "fix": "The interface extends JpaRepository<Questionnaire, Long>. Spring Data supplies an implementation at runtime; you normally write the interface and declare the queries you need, not a class with SQL for every method."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Read the example query methods",
+          "fix": "findByTeacherId searches questionnaires by the associated Teacher.id. findByTitleContaining searches Questionnaire.title for a supplied part of a title."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Check yourself",
+          "fix": "Which Java entity is this repository responsible for? Explain the two query methods shown in the snapshot. What return type says that multiple results may match?"
+        }
+      ],
+      "markdown": "The repository is real application source; the snippet is a baseline snapshot for reading, so your working copy may include newer methods. [Spring Data repository core concepts](https://docs.spring.io/spring-data/jpa/reference/repositories/core-concepts.html).",
+      "code_snippets": [
+        {
+          "title": "Starting snapshot: QuestionnaireRepository.java",
+          "file": "src/main/java/com/example/springbootij/repository/QuestionnaireRepository.java",
+          "placement": "Complete snapshot from the start of this guide. The file already exists; compare with your current version rather than overwriting it.",
+          "kind": "full_file",
+          "code": "package com.example.springbootij.repository;\n\nimport com.example.springbootij.entity.Questionnaire;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\nimport java.util.List;\n\npublic interface QuestionnaireRepository extends JpaRepository<Questionnaire, Long> {\n    List<Questionnaire> findByTeacherId(Long teacherId);\n    List<Questionnaire> findByTitleContaining(String keyword);\n}"
+        }
+      ]
+    },
+    {
+      "record_id": 4,
+      "batch": 4,
+      "category": "Setup",
+      "problem": "Understand JpaRepository<Entity, IdType>",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "First type",
+          "fix": "The first type argument is the entity: Questionnaire in QuestionnaireRepository. That entity is mapped to the questionnaires table."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Second type",
+          "fix": "The second is the Java type of the entity primary key, not its table name: Questionnaire.id is Long. Use Teacher and Long for a teacher repository; QuestionType and Long for a question-type repository."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Composite key",
+          "fix": "UserGroupMembership has an @IdClass: its ID type is UserGroupMembershipId, not Long. Its ID holds both the group and user IDs."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Interface syntax",
+          "fix": "Create a public interface in its own matching .java file. Extend JpaRepository, add the required imports, and end a declared query method with a semicolon. You do not write the body of a derived query method."
+        }
+      ],
+      "markdown": "A type such as Long describes a Java value; `id`, `user_id` and `group_id` are not Java types."
+    },
+    {
+      "record_id": 5,
+      "batch": 4,
+      "category": "Basics",
+      "problem": "The inherited operations you get automatically",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Read",
+          "fix": "findById(id) returns Optional of the entity: it may be present or empty. findAll() returns all entities and can be expensive for a large table. existsById(id) checks existence."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Write",
+          "fix": "save(entity) asks Spring Data JPA to persist a new entity or merge an existing one. Use the returned entity: merge can return a different managed instance. Database constraints may fail when changes are flushed or the transaction commits."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Delete carefully",
+          "fix": "delete(entity) and deleteById(id) express removal. Existing foreign keys, cascades and the entity state affect what happens. Test the intended outcome; do not assume deleting a teacher should delete shared departments."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Check yourself",
+          "fix": "Without adding a method, which inherited operation can look up one questionnaire by its primary key? What can it return when the row is missing?"
+        }
+      ],
+      "markdown": "[Spring Data: persisting entities](https://docs.spring.io/spring-data/jpa/reference/jpa/entity-persistence.html). `save` is not an HTTP request and does not replace transaction and validation rules."
+    },
+    {
+      "record_id": 6,
+      "batch": 4,
+      "category": "Queries",
+      "problem": "How Spring reads a derived query name",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Start with a real method",
+          "fix": "findByTitleContaining(String keyword) is declared in QuestionnaireRepository. Read it as: find questionnaires whose title contains the supplied keyword. Its List return type permits zero, one or many results."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Use Java property names",
+          "fix": "Title refers to Questionnaire.title. Use the Java entity property name even when @Column maps that field to a differently named SQL column. A misspelled property can prevent a repository query from being created at application startup."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Look at the pieces",
+          "fix": "The prefix findBy starts the condition; Title identifies the property; Containing describes a substring match; keyword is the value bound for that condition. The database and its collation influence comparisons such as case sensitivity."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Practice reading",
+          "fix": "In QuestionType, locate code and label. Which Java property would a query use to find a type by its unique code?"
+        }
+      ],
+      "markdown": "[Spring Data query methods and supported keywords](https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html). Do not put SQL table or column names into a derived method unless they also happen to be the Java property names."
+    },
+    {
+      "record_id": 7,
+      "batch": 4,
+      "category": "Queries",
+      "problem": "Follow a relationship and distinguish the IDs",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Trace the existing query",
+          "fix": "Questionnaire.teacher is a Teacher, and Teacher.id is Long. The existing findByTeacherId follows questionnaire.teacher.id. It takes a teacher profile ID, not the associated user ID."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Use a concrete example",
+          "fix": "Suppose a teachers row has id 12 and user_id 48. findByTeacherId(12) looks for that teacher’s questionnaires. Passing 48 instead searches for a teacher profile with ID 48, which could be another teacher or no teacher."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Make the path explicit",
+          "fix": "For a Teacher repository, user.id can be written as User_Id in a derived method name: the underscore marks a traversal from the user property to its id. It is not an SQL column name."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Notice another ID name",
+          "fix": "Department.id is a numeric Long primary key. Department.departmentId is a separate String code. On a Department repository, inherited findById takes the numeric primary key; a query using DepartmentId refers to the String property."
+        }
+      ],
+      "markdown": "[Spring Data property expressions](https://docs.spring.io/spring-data/jpa/reference/repositories/query-methods-details.html#repositories.query-methods.query-property-expressions). Teacher.id and User.id are independent sequences even if their values sometimes coincide."
+    },
+    {
+      "record_id": 8,
+      "batch": 4,
+      "category": "Worked answers",
+      "problem": "Batch 3 answer: create a Teacher repository",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Try before looking",
+          "fix": "Batch 3 lesson 12 asked you to create this interface and find a teacher using the associated user ID. Review your own attempt before using the complete answer below."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Read the types",
+          "fix": "Teacher is the managed entity and Long is the type of Teacher.id. The inherited findById expects a teacher profile ID."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Read the method",
+          "fix": "findByUser_Id follows Teacher.user.id and expects a user ID. The teachers.user_id column is unique in the reference schema, so at most one teacher profile should match; Optional also represents no match."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Use it when ready",
+          "fix": "After checking your work, create the indicated file if you want to implement the exercise. You do not need a separate implementation class or @Repository on this Spring Data interface. Verify the datasource and tests separately."
+        }
+      ],
+      "markdown": "This complete file is an answer to an earlier exercise, shown for learning; it is not yet present under application source. A future service may receive this bean through constructor injection.",
+      "code_snippets": [
+        {
+          "title": "Answer: TeacherRepository.java",
+          "file": "src/main/java/com/example/springbootij/repository/TeacherRepository.java",
+          "placement": "New file under the repository package; an answer to Batch 3 lesson 12. Create it yourself after attempting the exercise.",
+          "kind": "full_file",
+          "code": "package com.example.springbootij.repository;\n\nimport com.example.springbootij.entity.Teacher;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\nimport java.util.Optional;\n\npublic interface TeacherRepository extends JpaRepository<Teacher, Long> {\n    Optional<Teacher> findByUser_Id(Long userId);\n}"
+        }
+      ]
+    },
+    {
+      "record_id": 9,
+      "batch": 4,
+      "category": "Worked answers",
+      "problem": "Batch 3 answer: look up a QuestionType by code",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Start with the data",
+          "fix": "QuestionType is an entity backed by question_types, not a Java enum. Several questions can reference the same type row. code is a unique String field; id is a generated Long."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Read the answer",
+          "fix": "The repository below manages QuestionType with a Long ID. findByCode accepts a code and returns an Optional because the requested row may not exist."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Think about the seed",
+          "fix": "The reference schema lists SINGLE_CHOICE, MULTIPLE_CHOICE, TEXT and RATING, but those rows exist only in a database where the seed SQL has actually been run. Do not assume a specific numeric ID."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Use the result later",
+          "fix": "A service can retrieve the existing type by code, handle an empty result, and assign the found entity to a new Question. This repository does not itself decide which options a type permits."
+        }
+      ],
+      "markdown": "This complete answer belongs to Batch 3 lesson 13 and Batch 2 issue 3_3. It is not installed in the application source until you create the file yourself.",
+      "code_snippets": [
+        {
+          "title": "Answer: QuestionTypeRepository.java",
+          "file": "src/main/java/com/example/springbootij/repository/QuestionTypeRepository.java",
+          "placement": "New file under the repository package; an answer to Batch 3 lesson 13. Create it yourself after attempting the exercise.",
+          "kind": "full_file",
+          "code": "package com.example.springbootij.repository;\n\nimport com.example.springbootij.entity.QuestionType;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\nimport java.util.Optional;\n\npublic interface QuestionTypeRepository extends JpaRepository<QuestionType, Long> {\n    Optional<QuestionType> findByCode(String code);\n}"
+        }
+      ]
+    },
+    {
+      "record_id": 10,
+      "batch": 4,
+      "category": "Queries",
+      "problem": "Optional, List and boolean answer different questions",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Optional for zero or one",
+          "fix": "Use Optional<Teacher> for the unique user-to-teacher lookup and Optional<QuestionType> for the unique type code. The caller must handle an empty result. A single-result query can fail if the data violates the assumed uniqueness."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "List for zero or many",
+          "fix": "Use List<Questionnaire> when many questionnaires may belong to the same teacher. No matches produce an empty list. For large result sets, use pagination instead of assuming it is safe to load everything."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Boolean for existence",
+          "fix": "An exists query answers whether a match exists. It does not give you the matching entity and cannot by itself enforce a rule against concurrent inserts; a database unique constraint is still needed where appropriate."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Check yourself",
+          "fix": "Should searching all students in one class return Optional<Student> or List<Student>? Should looking up one question-type code have a way to represent a missing row?"
+        }
+      ],
+      "markdown": "Do not call Optional.get() without checking. In a later service lesson, translate a missing entity into an application-specific outcome."
+    },
+    {
+      "record_id": 11,
+      "batch": 4,
+      "category": "Relationships",
+      "problem": "Choose a repository based on the entity and the question",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "A direct foreign key",
+          "fix": "A Student points to one class with Student.classGroup; students.class_group_id stores the foreign key. A student query can follow classGroup.id. No extra class-student join table or repository is needed for that link."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "A many-to-many link",
+          "fix": "Teacher.departments is mapped through teacher_department. It is not a Java entity in this design. To find teachers in a department, query the Teacher entity through its departments association; you do not need a repository just for that join table."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "A link with its own entity",
+          "fix": "UserGroupMembership represents user_group_memberships because each membership has a role. It has group, user and role properties and a composite UserGroupMembershipId. A repository for memberships can query those entity properties."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Preserve the distinction",
+          "fix": "Membership.user.id is a users.id, not a teachers.id. Students have one class through Student.classGroup; a group membership row is not the source of truth for a student’s class."
+        }
+      ],
+      "markdown": "Repository query names follow the mapped object paths. A repository can query across mapped relationships; it does not create the relationship or change which side owns it."
+    },
+    {
+      "record_id": 12,
+      "batch": 4,
+      "category": "Practice",
+      "problem": "Exercise: find the students in a class",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Your file",
+          "fix": "Open StudentRepository.java under src/main/java/com/example/springbootij/repository, or create it if it does not exist yet. Use Student as the entity and determine its ID type by opening Student.java."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Your query",
+          "fix": "Declare a derived query that takes a UserGroup primary key and finds all students whose classGroup has that ID. Choose a return type for zero or more students. Write it yourself; the answer is deferred to the next batch."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Try the data",
+          "fix": "In a repository test, create two students in one class and one in another, using distinct required users. Check that only the first two match; also check an unknown class ID. For H2-generated test tables, see the user fixture and timestamp explanation in lesson 15."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Explain the mapping",
+          "fix": "Trace Student.classGroup.id to students.class_group_id. Why does querying this relationship not require a separate class-student join table?"
+        }
+      ],
+      "markdown": "The Student, User and UserGroup mappings already exist. Completing the repository and test is your exercise; this lesson makes no application-source changes."
+    },
+    {
+      "record_id": 13,
+      "batch": 4,
+      "category": "Practice",
+      "problem": "Exercise: find staff in a class",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Your file",
+          "fix": "Create UserGroupMembershipRepository.java in the application repository package. The similarly named file in visualizer/examples/relationship-proposal is reference material, not application source. Determine the composite ID type from UserGroupMembership."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Your query",
+          "fix": "Design a query for memberships in a specified group whose role is one of TEACHER or TEACHING_ASSISTANT. Filter by the group ID and a collection of roles; return the matching memberships. Leave the answer for a later batch."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Test the boundaries",
+          "fix": "Check a teacher and a TA in the target class are returned, but a MEMBER and a teacher in a different class are not. Include an unknown group ID. Decide in the service how to ensure the group really has type CLASS."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Trace identity",
+          "fix": "A membership stores a User, not a Teacher profile. Explain how you would go from membership.user.id to the Teacher lookup from lesson 8, and why a TA might need a separate eligibility policy."
+        }
+      ],
+      "markdown": "Current schema constraints do not enforce all group-type and role policies. Do not treat this query alone as validation of those rules."
+    },
+    {
+      "record_id": 14,
+      "batch": 4,
+      "category": "Practice",
+      "problem": "Exercise: find teachers by department",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Build on the earlier answer",
+          "fix": "After creating TeacherRepository yourself, add a derived query that takes a Department numeric primary key and returns teachers associated with that department. Use the Teacher.departments collection and the Department.id property."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Test both sides",
+          "fix": "Use two departments and multiple teachers. Give one teacher both departments; verify each lookup and a missing department. Ensure you return each matching teacher once for the tested relationship."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Compare the keys",
+          "fix": "Explain why a query by Department.departmentId would accept a String code, while this exercise takes a Long primary key. The teacher_department.department_id foreign key points to departments.id."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Explain the storage",
+          "fix": "Draw the teacher_department rows that connect the teachers and departments. Which annotation on Teacher identifies the join table, and which property on Department is inverse?"
+        }
+      ],
+      "markdown": "The method is an exercise. When designing more complex many-to-many queries, test for duplicate results and use distinct only when the intended result requires it."
+    },
+    {
+      "record_id": 15,
+      "batch": 4,
+      "category": "Testing",
+      "problem": "Test a repository without building a controller",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "What the test loads",
+          "fix": "@DataJpaTest loads the JPA slice and repository beans. The Boot 4 import is org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest. With an embedded database available, tests use an embedded datasource and roll back by default."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Use the earlier answer first",
+          "fix": "After you have created QuestionTypeRepository from lesson 9, the complete test below can be created under src/test/java/com/example/springbootij/repository. The test persists its own type; it does not rely on seed data."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Understand flush and clear",
+          "fix": "flush sends pending changes to the test database. clear detaches managed objects so the lookup must load the result again. The test checks both an existing code and a missing code."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "A timestamp fixture for later exercises",
+          "fix": "The project’s User.createdAt is supplied by the reference database schema, but Hibernate-generated H2 test tables do not contain that database default. For the student exercise, insert a test user with an explicit created_at value and load it as an entity; the second snippet shows the fixture. The reference MySQL schema has the default, but this H2 test setup does not use that schema."
+        },
+        {
+          "logical_step": 5,
+          "aspect": "Run it",
+          "fix": "Run ./mvnw -Dtest=QuestionTypeRepositoryTest test from the project root, then ./mvnw verify. The project has H2 and the JPA test starter already; no MySQL server is required for this example."
+        }
+      ],
+      "markdown": "This sample uses Hibernate-generated H2 test tables, not the MySQL reference schema or its seed rows. It verifies the repository query in H2, not MySQL behavior. [Spring Boot JPA tests](https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html#testing.spring-boot-applications.autoconfigured-data-jpa-tests).",
+      "code_snippets": [
+        {
+          "title": "Optional practice: QuestionTypeRepositoryTest.java",
+          "file": "src/test/java/com/example/springbootij/repository/QuestionTypeRepositoryTest.java",
+          "placement": "New test file; first create the QuestionTypeRepository from lesson 9. This complete test is an example, not an existing project test.",
+          "kind": "full_file",
+          "code": "package com.example.springbootij.repository;\n\nimport com.example.springbootij.entity.QuestionType;\nimport jakarta.persistence.EntityManager;\nimport org.junit.jupiter.api.Test;\nimport org.springframework.beans.factory.annotation.Autowired;\nimport org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;\n\nimport java.util.Optional;\n\nimport static org.assertj.core.api.Assertions.assertThat;\n\n@DataJpaTest\nclass QuestionTypeRepositoryTest {\n    @Autowired\n    private QuestionTypeRepository questionTypeRepository;\n\n    @Autowired\n    private EntityManager entityManager;\n\n    @Test\n    void findsAnExistingCodeAndReturnsEmptyForAnUnknownCode() {\n        QuestionType type = QuestionType.builder()\n                .code(\"GUIDE_TEST\")\n                .label(\"Guide example\")\n                .build();\n        entityManager.persist(type);\n        entityManager.flush();\n        entityManager.clear();\n\n        Optional<QuestionType> found = questionTypeRepository.findByCode(\"GUIDE_TEST\");\n\n        assertThat(found).isPresent();\n        assertThat(found.orElseThrow().getLabel()).isEqualTo(\"Guide example\");\n        assertThat(questionTypeRepository.findByCode(\"MISSING\")).isEmpty();\n    }\n}"
+        },
+        {
+          "title": "H2 user fixture for the student exercise",
+          "file": "src/test/java/com/example/springbootij/repository/StudentRepositoryTest.java",
+          "placement": "Excerpt inside a future @DataJpaTest method after injecting EntityManager. Import EntityManager and User. This only creates one test user; finish the student setup and assertions yourself.",
+          "kind": "excerpt",
+          "code": "entityManager.createNativeQuery(\n        \"INSERT INTO users (username, password_hash, role, created_at) \"\n                + \"VALUES (:username, :hash, :role, CURRENT_TIMESTAMP)\")\n        .setParameter(\"username\", \"student-one\")\n        .setParameter(\"hash\", \"test-only-hash\")\n        .setParameter(\"role\", \"STUDENT\")\n        .executeUpdate();\nLong userId = ((Number) entityManager.createNativeQuery(\n        \"SELECT id FROM users WHERE username = :username\")\n        .setParameter(\"username\", \"student-one\")\n        .getSingleResult()).longValue();\nUser user = entityManager.find(User.class, userId);"
+        }
+      ]
+    },
+    {
+      "record_id": 16,
+      "batch": 4,
+      "category": "Troubleshooting",
+      "problem": "When a repository does not start or a query is empty",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Compile errors",
+          "fix": "Check the package, imports, interface name, entity type and ID type. Java compiles a method signature even if a derived property name is wrong; the query can fail when Spring initializes the repository."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Repository bean missing",
+          "fix": "Check that the interface is under the application root package, extends JpaRepository and that the JPA starter and datasource are configured. An unannotated placeholder class is not automatically a service bean."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "No matching result",
+          "fix": "Confirm which ID you passed, whether the row was actually inserted into the datasource being queried, and whether test data and application data are separate. The static schema file does not populate the database merely because it exists."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Database or mapping error",
+          "fix": "Inspect the first underlying error. A repository does not fix an unavailable MySQL server, missing schema, invalid mapping, incompatible SQL or a constraint violation. The existing H2 alignment test is useful but does not prove MySQL migration or production setup."
+        }
+      ],
+      "markdown": "For quick feedback, start with the isolated repository test, then run the project build. Never point practice tests at a database containing data you need to keep."
+    },
+    {
+      "record_id": 17,
+      "batch": 4,
+      "category": "Next steps",
+      "problem": "A learning checklist before services and controllers",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Explain",
+          "fix": "Describe what Spring Data provides, which generic types identify the entity and ID, and why findById may return empty."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Trace",
+          "fix": "For Questionnaire.teacher.id, Student.classGroup.id and UserGroupMembership.user.id, name the Java path, the related table/column and the ID expected by the query."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Practice",
+          "fix": "Try the Student, class staff and department exercises in lessons 12–14. Write tests for matches and no matches. Keep the answers for the next batch so you can try without seeing them first."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Move forward",
+          "fix": "Next, learn service constructor injection, transaction boundaries, validation and safe DTOs. Only then add a controller and map missing data to an HTTP response."
+        }
+      ],
+      "markdown": "Still open in the application: the practice repository queries and business-rule enforcement, actual MySQL setup and verification, and any migration for an existing database. The examples here do not implement those tasks."
+    }
+  ]
+}

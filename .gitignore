@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# The visualizer needs its entry point even when a global rule ignores HTML.
+!/visualizer/index.html
