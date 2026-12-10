@@ -17,6 +17,6 @@ public class QuestionOption {
     private String optionValue;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "question_id", nullable = false)
-    private Question question;
+    @JoinColumn(name = "option_group_id", nullable = false)
+    private OptionGroup optionGroup;
 }

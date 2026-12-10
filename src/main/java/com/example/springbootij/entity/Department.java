@@ -20,5 +20,5 @@ public class Department {
 
     @Builder.Default
     @ManyToMany(mappedBy = "departments")
-    private List<Teacher> teachers = new ArrayList<>();
+    private List<Teacher> teachers = new ArrayList<>(); // One thing that can the department includes students?
 }

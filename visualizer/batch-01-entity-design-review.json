@@ -186,7 +186,7 @@
       "code_snippet_marked_complete": true,
       "markdown": "Batch of structural fixes grouped by theme.",
       "review_status": "Partly open",
-      "status_note": "Class and mapping gaps are addressed; the optional TeacherRepository exercise, MySQL setup and migration remain. The placeholder service now compiles."
+      "status_note": "The earlier class and mapping gaps are addressed. TeacherRepository now exists but includes a derived query that fails startup; MySQL setup and migration remain open."
     },
     {
       "record_id": 9,

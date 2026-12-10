@@ -116,6 +116,13 @@ INSERT INTO question_types (code, label) VALUES
     ('TEXT', 'Text'),
     ('RATING', 'Rating');
 
+-- Named option sets can be reused by several questions. A question without
+-- choices may leave its option_group_id empty; services must check type rules.
+CREATE TABLE option_groups (
+    id   BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(150) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ─────────────────────────────────────────────────────────────
 -- 6. questions  (belong to a questionnaire; type discriminates rendering)
 -- ─────────────────────────────────────────────────────────────
@@ -124,25 +131,29 @@ CREATE TABLE questions (
     questionnaire_id BIGINT NOT NULL,
     question_text    TEXT NOT NULL,
     question_type_id BIGINT NOT NULL,
+    option_group_id  BIGINT,
     order_index      INT NOT NULL DEFAULT 0,
     CONSTRAINT fk_questions_questionnaire
         FOREIGN KEY (questionnaire_id) REFERENCES questionnaires(id) ON DELETE CASCADE,
     CONSTRAINT fk_questions_type
-        FOREIGN KEY (question_type_id) REFERENCES question_types(id)
+        FOREIGN KEY (question_type_id) REFERENCES question_types(id),
+    CONSTRAINT fk_questions_option_group
+        FOREIGN KEY (option_group_id) REFERENCES option_groups(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE INDEX idx_questions_questionnaire ON questions(questionnaire_id);
+CREATE INDEX idx_questions_option_group ON questions(option_group_id);
 
 -- ─────────────────────────────────────────────────────────────
--- 7. question_options  (only for choice-type questions)
+-- 7. question_options  (owned by reusable option groups)
 -- ─────────────────────────────────────────────────────────────
 CREATE TABLE question_options (
     id           BIGINT AUTO_INCREMENT PRIMARY KEY,
-    question_id  BIGINT NOT NULL,
+    option_group_id BIGINT NOT NULL,
     option_text  VARCHAR(255) NOT NULL,
     option_value VARCHAR(255) NOT NULL,
-    CONSTRAINT fk_options_question
-        FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
+    CONSTRAINT fk_options_group
+        FOREIGN KEY (option_group_id) REFERENCES option_groups(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE INDEX idx_options_question ON question_options(question_id);
+CREATE INDEX idx_options_group ON question_options(option_group_id);

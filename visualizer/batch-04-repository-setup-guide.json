@@ -24,7 +24,7 @@
         {
           "logical_step": 3,
           "aspect": "See the project today",
-          "fix": "QuestionnaireRepository already exists. QuestionnaireService is only a plain placeholder: it has no @Service annotation or use cases. There is no questionnaire controller yet."
+          "fix": "QuestionnaireRepository and several other repository interfaces now exist. QuestionnaireService is only a plain placeholder: it has no @Service annotation or use cases. There is no questionnaire controller yet."
         },
         {
           "logical_step": 4,
@@ -221,12 +221,12 @@
       "record_id": 8,
       "batch": 4,
       "category": "Worked answers",
-      "problem": "Batch 3 answer: create a Teacher repository",
+      "problem": "Batch 3 answer: compare your Teacher repository",
       "fix_aspects": [
         {
           "logical_step": 1,
           "aspect": "Try before looking",
-          "fix": "Batch 3 lesson 12 asked you to create this interface and find a teacher using the associated user ID. Review your own attempt before using the complete answer below."
+          "fix": "Batch 3 lesson 12 asked you to create this interface and find a teacher using the associated user ID. TeacherRepository.java now exists; compare it with the complete teaching answer below."
         },
         {
           "logical_step": 2,
@@ -241,15 +241,15 @@
         {
           "logical_step": 4,
           "aspect": "Use it when ready",
-          "fix": "After checking your work, create the indicated file if you want to implement the exercise. You do not need a separate implementation class or @Repository on this Spring Data interface. Verify the datasource and tests separately."
+          "fix": "The example is a complete teaching file, not a replacement for your current file: it omits your current queries. Compare the lookup, then review the current findByDepartment method in the extension."
         }
       ],
-      "markdown": "This complete file is an answer to an earlier exercise, shown for learning; it is not yet present under application source. A future service may receive this bean through constructor injection.",
+      "markdown": "Your TeacherRepository already exists; this earlier answer illustrates one lookup by user ID. Its current findByDepartment method needs attention before Spring can start.",
       "code_snippets": [
         {
           "title": "Answer: TeacherRepository.java",
           "file": "src/main/java/com/example/springbootij/repository/TeacherRepository.java",
-          "placement": "New file under the repository package; an answer to Batch 3 lesson 12. Create it yourself after attempting the exercise.",
+          "placement": "Complete teaching answer to Batch 3 lesson 12. TeacherRepository.java already exists, so compare rather than overwriting it; this example does not contain your current methods.",
           "kind": "full_file",
           "code": "package com.example.springbootij.repository;\n\nimport com.example.springbootij.entity.Teacher;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\nimport java.util.Optional;\n\npublic interface TeacherRepository extends JpaRepository<Teacher, Long> {\n    Optional<Teacher> findByUser_Id(Long userId);\n}"
         }
@@ -418,7 +418,7 @@
         {
           "logical_step": 1,
           "aspect": "Build on the earlier answer",
-          "fix": "After creating TeacherRepository yourself, add a derived query that takes a Department numeric primary key and returns teachers associated with that department. Use the Teacher.departments collection and the Department.id property."
+          "fix": "Your TeacherRepository already exists. Review its current department query, then design a derived query that takes a Department numeric primary key and returns teachers associated with that department. Use Teacher.departments and Department.id."
         },
         {
           "logical_step": 2,
@@ -467,7 +467,7 @@
         {
           "logical_step": 5,
           "aspect": "Run it",
-          "fix": "Run ./mvnw -Dtest=QuestionTypeRepositoryTest test from the project root, then ./mvnw verify. The project has H2 and the JPA test starter already; no MySQL server is required for this example."
+          "fix": "After correcting the invalid current repository methods and creating QuestionTypeRepository, run ./mvnw -Dtest=QuestionTypeRepositoryTest test from the project root, then ./mvnw verify. @DataJpaTest scans repository interfaces, so another invalid repository can prevent this example from starting."
         }
       ],
       "markdown": "This sample uses Hibernate-generated H2 test tables, not the MySQL reference schema or its seed rows. It verifies the repository query in H2, not MySQL behavior. [Spring Boot JPA tests](https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html#testing.spring-boot-applications.autoconfigured-data-jpa-tests).",
@@ -536,7 +536,7 @@
         {
           "logical_step": 3,
           "aspect": "Practice",
-          "fix": "Try the Student, class staff and department exercises in lessons 12–14. Write tests for matches and no matches. Keep the answers for the next batch so you can try without seeing them first."
+          "fix": "Try the Student, class staff and department exercises in lessons 12–14. Lessons 18–27 review your current attempts without writing the final repository methods for you."
         },
         {
           "logical_step": 4,
@@ -544,7 +544,419 @@
           "fix": "Next, learn service constructor injection, transaction boundaries, validation and safe DTOs. Only then add a controller and map missing data to an HTTP response."
         }
       ],
-      "markdown": "Still open in the application: the practice repository queries and business-rule enforcement, actual MySQL setup and verification, and any migration for an existing database. The examples here do not implement those tasks."
+      "markdown": "Still open: the current repository query corrections, question-type and group rules, MySQL setup and verification, and migrations for existing data. The Batch 4 extension reviews the exact source."
+    },
+    {
+      "record_id": 18,
+      "batch": 4,
+      "category": "Your repositories",
+      "problem": "Start with the error Spring reports",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "What I checked",
+          "fix": "The project currently has eight repository interfaces. The Java code compiles, but a clean ./mvnw verify fails while Spring initializes the application context because some derived queries do not match the mapped entities."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Read one real error",
+          "fix": "In one observed run, TeacherRepository.findByDepartment failed because Teacher has departments, not department. In another, UserGroupRepository.findByUserMembership failed because UserGroup has memberships. The first reported error may differ between runs."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Know what comes next",
+          "fix": "Correcting one query may reveal another. I checked each current signature independently: several missing properties fail while creating the repository, and some parameter-type mismatches only fail when that method is invoked."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Your task",
+          "fix": "Work through the next lessons, change your repository files yourself, and run the full build again. The source snippets below are your current code for discussion; they are not corrected replacement files."
+        }
+      ],
+      "markdown": "[Spring Data property paths](https://docs.spring.io/spring-data/jpa/reference/repositories/query-methods-details.html#repositories.query-methods.query-property-expressions). The exact method outcomes were checked against this project with an isolated H2-backed repository probe.",
+      "code_snippets": [
+        {
+          "title": "Current query: property name mismatch",
+          "file": "src/main/java/com/example/springbootij/repository/TeacherRepository.java",
+          "placement": "Existing method inside TeacherRepository; read it and compare with Teacher.departments.",
+          "kind": "excerpt",
+          "code": "List<Teacher> findByDepartment(Department department);"
+        }
+      ]
+    },
+    {
+      "record_id": 19,
+      "batch": 4,
+      "category": "Your repositories",
+      "problem": "Match the parameter to the property type",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Read an entity first",
+          "fix": "A derived query describes a Java property path. Its parameter must fit the final property: a String field takes text, an enum field takes that enum type, and an entity-valued field takes that entity unless the name traverses to one of its fields."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Your User role query",
+          "fix": "User.role is User.UserRole, but UserRepository.findByRole currently accepts String. It can be created at startup and still fail when invoked. Change the parameter type to the enum, then test it with an actual enum constant."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "One result or many",
+          "fix": "A role can match many users, so List<User> is sensible. User.username is unique in the reference schema, so Optional<User> more clearly expresses zero or one for a username lookup; your current List is valid but less specific."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "The variable name is not the path",
+          "fix": "Parameter names such as role or id are local Java names. Spring derives the property path from the method name, not the variable name. Always check the property declaration and uniqueness constraint."
+        }
+      ],
+      "markdown": "Do not expose User.passwordHash when a later controller returns data. Test both a matching role and an empty result.",
+      "code_snippets": [
+        {
+          "title": "Current role lookup",
+          "file": "src/main/java/com/example/springbootij/repository/UserRepository.java",
+          "placement": "Existing method inside UserRepository; compare its parameter with User.role.",
+          "kind": "excerpt",
+          "code": "List<User> findByRole(String role);"
+        }
+      ]
+    },
+    {
+      "record_id": 20,
+      "batch": 4,
+      "category": "Your repositories",
+      "problem": "Use the inherited primary-key lookup",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Read the ID type",
+          "fix": "Question.id and QuestionOption.id are Long. JpaRepository<Question, Long> and JpaRepository<QuestionOption, Long> already inherit findById(Long), returning an Optional of the entity."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Review your overloads",
+          "fix": "QuestionRepository declares findById(Question), and QuestionOptionRepository declares findById(String). These do not change the actual primary-key types. Their extra overloads are confusing and can fail when invoked; numeric strings may be coerced in some cases, but nonnumeric strings cannot represent these IDs."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Choose the operation",
+          "fix": "For one row by primary key, use the inherited method with a Long; you do not need to redeclare it. If you want all options in a group, that is a different query through QuestionOption.optionGroup, and may return a List."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Practice",
+          "fix": "Open both repositories and explain why an entity instance or a string is not the same as its Long ID. Remove or redesign the extra overloads yourself and test a missing ID."
+        }
+      ],
+      "markdown": "[Spring Data reserved methods](https://docs.spring.io/spring-data/jpa/reference/repositories/query-keywords-reference.html). The current overloads were invoked separately in H2: a nonnumeric option ID and a Question object produced parameter-type errors.",
+      "code_snippets": [
+        {
+          "title": "Current option ID overload",
+          "file": "src/main/java/com/example/springbootij/repository/QuestionOptionRepository.java",
+          "placement": "Existing method inside QuestionOptionRepository; the inherited Long lookup is already available.",
+          "kind": "excerpt",
+          "code": "List<QuestionOption> findById(String id);"
+        },
+        {
+          "title": "Current question ID overload",
+          "file": "src/main/java/com/example/springbootij/repository/QuestionRepository.java",
+          "placement": "Existing method inside QuestionRepository; compare the parameter with Question.id.",
+          "kind": "excerpt",
+          "code": "List<Question> findById(Question question);"
+        }
+      ]
+    },
+    {
+      "record_id": 21,
+      "batch": 4,
+      "category": "Your repositories",
+      "problem": "Student query: class object, class ID or class name?",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Answer your comment",
+          "fix": "Yes: a class may have many students, so List<Student> is the right shape for a query that returns every student in that class. An empty list represents no matches."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Trace the property",
+          "fix": "Student.classGroup is a UserGroup, not a Long. Your current method name selects the entire classGroup object, but its parameter is Long; an isolated invocation failed with an incompatible-argument error."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Choose what the caller has",
+          "fix": "If it has the UserGroup entity, the method can compare the classGroup property to that object. If it has a numeric group ID, traverse from classGroup to its id in the derived name. If it has a class name, traverse to name and accept String; group names are not declared unique."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Try the exercise",
+          "fix": "Update the method yourself to query by the group ID requested in lesson 12. Then test two students in one class, a student in another, and an unknown class ID. The answer remains for the next batch."
+        }
+      ],
+      "markdown": "The variable name classGroupName does not make a Long into a name. The relationship is stored in students.class_group_id, and a student has exactly one required class in the current model.",
+      "code_snippets": [
+        {
+          "title": "Current student query",
+          "file": "src/main/java/com/example/springbootij/repository/StudentRepository.java",
+          "placement": "Existing method inside StudentRepository; it selects classGroup but accepts a Long.",
+          "kind": "excerpt",
+          "code": "List<Student> findByClassGroup(Long classGroupName);"
+        }
+      ]
+    },
+    {
+      "record_id": 22,
+      "batch": 4,
+      "category": "Your repositories",
+      "problem": "Teacher and department queries: follow the collections",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Teacher → departments",
+          "fix": "Teacher has List<Department> departments. Your TeacherRepository uses the singular property name department, which does not exist. For the lesson 14 exercise, follow departments to a Department.id, whose type is Long."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Department → teachers",
+          "fix": "Department has List<Teacher> teachers. Its repository returns a List<Department>, not a nested list of teachers: each returned Department can have its own teachers collection. Decide whether the search receives a Teacher entity, a teacher profile ID or another property, and follow the matching path and type."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Codes and labels",
+          "fix": "Department.departmentId is a unique String code; Department.id is the Long primary key. findByDepartmentId(String) is a valid property match and may use Optional because the code is unique. departmentLabel is not declared unique, so a list is reasonable."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Your student question",
+          "fix": "A department can include students if that is a business requirement, but there is currently no Department.students or Student.department relationship. Choose whether each student has one department, many departments, or belongs indirectly through another mapped relationship before changing the schema."
+        }
+      ],
+      "markdown": "Do not add an extra List merely because an entity has a collection. A repository List describes how many root results are returned; each result can itself have a collection.",
+      "code_snippets": [
+        {
+          "title": "Current department queries",
+          "file": "src/main/java/com/example/springbootij/repository/DepartmentRepository.java",
+          "placement": "Existing methods inside DepartmentRepository. Neither teacher nor student is a mapped Department property.",
+          "kind": "excerpt",
+          "code": "List<Department> findByTeacher(String teacher);\nList<Department> findByStudent(String student);"
+        },
+        {
+          "title": "Current teacher query",
+          "file": "src/main/java/com/example/springbootij/repository/TeacherRepository.java",
+          "placement": "Existing method inside TeacherRepository; the entity property is departments.",
+          "kind": "excerpt",
+          "code": "List<Teacher> findByDepartment(Department department);"
+        }
+      ]
+    },
+    {
+      "record_id": 23,
+      "batch": 4,
+      "category": "Your repositories",
+      "problem": "User groups: distinguish members from students",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "A query that matches",
+          "fix": "UserGroupRepository.findByGroupType(UserGroup.GroupType) uses the actual groupType property and enum type. Many groups can share a type, so List<UserGroup> fits."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Membership path",
+          "fix": "UserGroup has memberships, not userMembership. Each UserGroupMembership has user, group and role. To find groups for a user, follow the memberships collection to the relevant User.id; the link stores a users.id, not a teacher profile ID."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Class and students",
+          "fix": "UserGroup has students; Student has classGroup. Therefore findByClassGroup on UserGroup does not match a UserGroup field. A lookup for a student’s class can instead begin with that student’s classGroup or traverse UserGroup.students to the Student.id."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Think about cardinality",
+          "fix": "Each Student has one required classGroup in the current design. Use that rule when deciding whether a lookup for one student’s class should return at most one group. Group memberships for teacher and TA roles are a separate relationship."
+        }
+      ],
+      "markdown": "The database still permits inconsistent group-type and membership-role combinations; repository queries do not enforce the future service policy.",
+      "code_snippets": [
+        {
+          "title": "Current user-group methods",
+          "file": "src/main/java/com/example/springbootij/repository/UserGroupRepository.java",
+          "placement": "Existing methods inside UserGroupRepository; compare these property names with UserGroup.java.",
+          "kind": "excerpt",
+          "code": "List<UserGroup> findByGroupType(UserGroup.GroupType groupType);\nList<UserGroup> findByUserMembership(UserGroupMembership userGroupMembership);\nList<UserGroup> findByClassGroup(Student student);"
+        }
+      ]
+    },
+    {
+      "record_id": 24,
+      "batch": 4,
+      "category": "Your repositories",
+      "problem": "Question and questionnaire queries: use the real fields",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Correct starting points",
+          "fix": "Question.questionText is String and Question.questionnaire is Questionnaire, so your corresponding query parameters match those properties. Questionnaire.teacher.id, title and createdAt also match the three current QuestionnaireRepository methods."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Question type",
+          "fix": "Question.questionType is a QuestionType entity, not a String. If the caller has the entity, compare that entity; if it has a code like TEXT, traverse questionType to its code. A String argument passed directly to the current entity-valued query failed in an isolated invocation."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Order and groups",
+          "fix": "The order field is Question.orderIndex, an int, not questionIndex. There is no optionType field. The new field is Question.optionGroup, an OptionGroup; its name or id can be queried by traversing that relationship."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Time precision",
+          "fix": "Questionnaire.createdAt is LocalDateTime, so the current parameter type matches. An exact timestamp lookup looks for that exact value; if the goal is all questionnaires on a day, design a start-inclusive, end-exclusive range instead."
+        }
+      ],
+      "markdown": "QuestionType describes how a question is answered; OptionGroup is a reusable set of choices. Their business compatibility is a future service rule, not a property named optionType.",
+      "code_snippets": [
+        {
+          "title": "Current question methods to review",
+          "file": "src/main/java/com/example/springbootij/repository/QuestionRepository.java",
+          "placement": "Existing methods inside QuestionRepository. Compare each name and argument with the fields in Question.java.",
+          "kind": "excerpt",
+          "code": "List<Question> findByQuestionType(String questionType);\nList<Question> findByQuestionIndex(String questionIndex);\nList<Question> findByOptionType(String optionType);"
+        },
+        {
+          "title": "Current timestamp lookup",
+          "file": "src/main/java/com/example/springbootij/repository/QuestionnaireRepository.java",
+          "placement": "Existing method inside QuestionnaireRepository; its property and parameter types match.",
+          "kind": "excerpt",
+          "code": "List<Questionnaire> findByCreatedAt(LocalDateTime createdAt);"
+        }
+      ]
+    },
+    {
+      "record_id": 25,
+      "batch": 4,
+      "category": "Reusable options",
+      "problem": "One named set, many questions",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Start with an example",
+          "fix": "Create one OptionGroup named Yes or no, containing Yes and No. A question in one questionnaire and a question in another can both point to that same group. Each question still has its own text and QuestionType."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Follow the foreign keys",
+          "fix": "questions.option_group_id points to option_groups.id; question_options.option_group_id points to the same option_groups.id. Many questions can reference one group and one group can own many options. Each question has at most one group in this design."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Read the entities",
+          "fix": "Question.optionGroup is an optional @ManyToOne. QuestionOption.optionGroup is a required @ManyToOne and owns its foreign key. OptionGroup.options uses mappedBy = \"optionGroup\" and its helper methods update both sides."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "What was changed",
+          "fix": "The old Question.options collection and question_options.question_id were replaced by the reusable group design. A text question can leave optionGroup empty; requiredness by QuestionType still needs service validation."
+        }
+      ],
+      "markdown": "These are actual entity excerpts and a complete file, not repository exercises. No OptionGroup repository has been created. [Jakarta @JoinColumn](https://jakarta.ee/specifications/platform/10/apidocs/jakarta/persistence/joincolumn).",
+      "code_snippets": [
+        {
+          "title": "Current OptionGroup.java",
+          "file": "src/main/java/com/example/springbootij/entity/OptionGroup.java",
+          "placement": "Complete current entity file; it declares the inverse options collection and helper methods. QuestionOption owns the foreign key.",
+          "kind": "full_file",
+          "code": "package com.example.springbootij.entity;\n\nimport jakarta.persistence.*;\nimport lombok.*;\n\nimport java.util.ArrayList;\nimport java.util.List;\n\n@Entity\n@Table(name = \"option_groups\")\n@Getter @NoArgsConstructor @AllArgsConstructor @Builder\npublic class OptionGroup {\n    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Setter\n    @Column(nullable = false, length = 150)\n    private String name;\n\n    @Builder.Default\n    @OneToMany(mappedBy = \"optionGroup\", cascade = CascadeType.ALL, orphanRemoval = true)\n    private List<QuestionOption> options = new ArrayList<>();\n\n    public void addOption(QuestionOption option) {\n        options.add(option);\n        option.setOptionGroup(this);\n    }\n\n    public void removeOption(QuestionOption option) {\n        if (options.remove(option)) {\n            option.setOptionGroup(null);\n        }\n    }\n}"
+        },
+        {
+          "title": "Question → option group",
+          "file": "src/main/java/com/example/springbootij/entity/Question.java",
+          "placement": "Existing optionGroup field inside Question.java.",
+          "kind": "excerpt",
+          "code": "@Setter\n@ManyToOne(fetch = FetchType.LAZY)\n@JoinColumn(name = \"option_group_id\")\nprivate OptionGroup optionGroup;"
+        },
+        {
+          "title": "Option → option group",
+          "file": "src/main/java/com/example/springbootij/entity/QuestionOption.java",
+          "placement": "Existing optionGroup field inside QuestionOption.java.",
+          "kind": "excerpt",
+          "code": "@ManyToOne(fetch = FetchType.LAZY, optional = false)\n@JoinColumn(name = \"option_group_id\", nullable = false)\nprivate OptionGroup optionGroup;"
+        },
+        {
+          "title": "Fresh schema: named groups",
+          "file": "src/main/resources/static/schema.sql",
+          "placement": "Existing CREATE TABLE option_groups statement in the fresh-database reference schema.",
+          "kind": "excerpt",
+          "code": "CREATE TABLE option_groups (\n    id   BIGINT AUTO_INCREMENT PRIMARY KEY,\n    name VARCHAR(150) NOT NULL\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+        },
+        {
+          "title": "Fresh schema: options in a group",
+          "file": "src/main/resources/static/schema.sql",
+          "placement": "Existing CREATE TABLE question_options statement in the fresh-database reference schema.",
+          "kind": "excerpt",
+          "code": "CREATE TABLE question_options (\n    id           BIGINT AUTO_INCREMENT PRIMARY KEY,\n    option_group_id BIGINT NOT NULL,\n    option_text  VARCHAR(255) NOT NULL,\n    option_value VARCHAR(255) NOT NULL,\n    CONSTRAINT fk_options_group\n        FOREIGN KEY (option_group_id) REFERENCES option_groups(id) ON DELETE CASCADE\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
+        }
+      ]
+    },
+    {
+      "record_id": 26,
+      "batch": 4,
+      "category": "Reusable options",
+      "problem": "Understand shared changes, deletion and migration",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Shared means shared",
+          "fix": "Editing an option in a group changes the set seen by every question referencing that group. If published questions must retain their original choices, plan versioned or copied groups before allowing edits; versioning is not implemented."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Separate lifecycles",
+          "fix": "Question.optionGroup does not cascade deletes to the shared group. The reference schema prevents deleting an option group while questions still reference it; deleting one question does not delete the shared group or its options."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Validate in the service",
+          "fix": "The optional foreign key permits questions with no group and does not enforce which type codes may use choices. Decide and test those rules. The schema also does not specify a stable option order."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Do not lose existing data",
+          "fix": "schema.sql describes a fresh database, not an upgrade. If old question_options rows exist, make a new group for each old question with options, map the old question IDs to the new groups, populate both new foreign keys, verify the data, then remove the old column in a reviewed migration. Sharing existing groups can be a later deliberate step."
+        }
+      ],
+      "markdown": "No live database was changed and no existing-data migration was executed. The alignment test exercises the fresh schema in H2 MySQL mode; a real MySQL migration still needs separate design and verification."
+    },
+    {
+      "record_id": 27,
+      "batch": 4,
+      "category": "Your repositories",
+      "problem": "Finish the practice and verify it",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Choose a route",
+          "fix": "Start with the first startup error, then review Student, User, Question, QuestionOption, Department, Teacher and UserGroup using lessons 19–24. Do not assume the first reported problem is the only one."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Test behavior",
+          "fix": "After fixing the repository methods, test both matches and no matches, wrong IDs, a user enum role, a class with multiple students and teachers across multiple departments. Check the desired parameter types and result cardinality."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Run the checks",
+          "fix": "The entity/schema-only check is ./mvnw -Dtest=EntitySchemaAlignmentTest test. The full ./mvnw verify currently fails at repository startup. Re-run the full check as you correct the queries; @DataJpaTest also scans the other repositories by default."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Continue learning",
+          "fix": "Keep the final answers to the new student, staff and department exercises for the next batch. Then move to service transactions, validation, and safe response DTOs."
+        }
+      ],
+      "markdown": "The application repository interfaces remain your work. The reusable option-group entities and fresh schema were implemented separately because you chose to share named option sets."
     }
-  ]
+  ],
+  "updated_at": "2026-12-10T16:52:23Z"
 }

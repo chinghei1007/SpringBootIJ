@@ -28,5 +28,6 @@ public class UserGroup {
 
     @Builder.Default
     @OneToMany(mappedBy = "classGroup")
+//  Group of students
     private List<Student> students = new ArrayList<>();
 }
