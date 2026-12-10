@@ -72,7 +72,7 @@
         {
           "logical_step": 1,
           "aspect": "Open the file",
-          "fix": "The complete snapshot below is the existing QuestionnaireRepository.java. Read it in your project; do not create another interface with the same name."
+          "fix": "The complete snapshot below shows QuestionnaireRepository.java at the start of Batch 4. Open the existing file in your project and compare it with this snapshot; it may have changed as you practice. Do not create a duplicate interface."
         },
         {
           "logical_step": 2,
@@ -81,21 +81,21 @@
         },
         {
           "logical_step": 3,
-          "aspect": "Read its two custom methods",
+          "aspect": "Read the example query methods",
           "fix": "findByTeacherId searches questionnaires by the associated Teacher.id. findByTitleContaining searches Questionnaire.title for a supplied part of a title."
         },
         {
           "logical_step": 4,
           "aspect": "Check yourself",
-          "fix": "Which Java entity is this repository responsible for? Which two methods are declared here, and what return type says that multiple results may match?"
+          "fix": "Which Java entity is this repository responsible for? Explain the two query methods shown in the snapshot. What return type says that multiple results may match?"
         }
       ],
-      "markdown": "The repository is real application source; the snapshots and proposed files elsewhere in this guide are teaching material. [Spring Data repository core concepts](https://docs.spring.io/spring-data/jpa/reference/repositories/core-concepts.html).",
+      "markdown": "The repository is real application source; the snippet is a baseline snapshot for reading, so your working copy may include newer methods. [Spring Data repository core concepts](https://docs.spring.io/spring-data/jpa/reference/repositories/core-concepts.html).",
       "code_snippets": [
         {
-          "title": "Current QuestionnaireRepository.java",
+          "title": "Starting snapshot: QuestionnaireRepository.java",
           "file": "src/main/java/com/example/springbootij/repository/QuestionnaireRepository.java",
-          "placement": "Complete current file for reading; it already exists.",
+          "placement": "Complete snapshot from the start of this guide. The file already exists; compare with your current version rather than overwriting it.",
           "kind": "full_file",
           "code": "package com.example.springbootij.repository;\n\nimport com.example.springbootij.entity.Questionnaire;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\nimport java.util.List;\n\npublic interface QuestionnaireRepository extends JpaRepository<Questionnaire, Long> {\n    List<Questionnaire> findByTeacherId(Long teacherId);\n    List<Questionnaire> findByTitleContaining(String keyword);\n}"
         }
