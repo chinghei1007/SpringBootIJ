@@ -10,4 +10,7 @@ public interface QuestionnaireRepository extends JpaRepository<Questionnaire, Lo
     List<Questionnaire> findByTeacherId(Long teacherId);
     List<Questionnaire> findByTitleContaining(String keyword);
     List<Questionnaire> findByCreatedAt(LocalDateTime createdAt);
+    List<Questionnaire> deleteByTeacherId(Long teacherId);
+    List<Questionnaire> deleteByTitleContaining(String keyword);
+    List<Questionnaire> deleteByCreatedAt(LocalDateTime createdAt);
 }

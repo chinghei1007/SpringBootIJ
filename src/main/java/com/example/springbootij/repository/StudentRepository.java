@@ -7,4 +7,5 @@ import java.util.List;
 
 public interface StudentRepository extends JpaRepository<Student, Long> {
     List<Student> findByClassGroup(Long classGroupName); //If i find the student(s) then should it allow for a list reply?
+    List<Student> deleteByClassGroup(Long classGroupName);
 }

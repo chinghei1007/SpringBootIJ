@@ -10,5 +10,6 @@ import java.util.List;
 public interface TeacherRepository extends JpaRepository<Teacher, Long> {
     List<Teacher> findByUser(User user);
     List<Teacher> findByDepartment(Department department);
-
+    List<Teacher> deleteByUser(User user);
+    List<Teacher> deleteByDepartment(Department department);
 }
