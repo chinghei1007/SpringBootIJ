@@ -9,6 +9,7 @@ import java.util.List;
 public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<Question> findById(Question question);
     List<Question> findByQuestionText(String questionText);
+    List<Question> findByQuestionTextContaining(String questionText);
     List<Question> findByQuestionType(String questionType);
     List<Question> findByQuestionIndex(String questionIndex);
     List<Question> findByQuestionnaire(Questionnaire questionnaire);
