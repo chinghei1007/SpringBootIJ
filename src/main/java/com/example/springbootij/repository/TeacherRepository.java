@@ -10,9 +10,9 @@ import java.util.Optional;
 
 public interface TeacherRepository extends JpaRepository<Teacher, Long> {
     Optional<Teacher> findByUser_Id(Long userId);
-    List<Teacher> findByDepartments_Id(String departmentId);
+    List<Teacher> findByDepartments_Id(Long departmentId);
     Optional<Teacher> deleteById(String id);
-    List<Teacher> deleteByDepartments_Id(String departmentId);
+    List<Teacher> deleteByDepartments_Id(Long departmentId);
     Optional<Teacher> existByUser_Id(Long userId);
-    List<Teacher> existByDepartments_Id(String departmentId);
+    List<Teacher> existByDepartments_Id(Long departmentId);
 }

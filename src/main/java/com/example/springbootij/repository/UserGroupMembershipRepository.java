@@ -8,10 +8,10 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
-public interface UserGroupMembership extends JpaRepository<UserGroupMembership, UserGroupMembershipId> {
-    List<UserGroupMembership> findByUser_id(String userId);
-    List<UserGroupMembership> findByUserGroup_id(String userGroupId);
-    List<UserGroupMembership> findByMembershipRole(String membershipRole);
+public interface UserGroupMembershipRepository extends JpaRepository<UserGroupMembershipRepository, UserGroupMembershipId> {
+    List<UserGroupMembershipRepository> findByUser_id(String userId);
+    List<UserGroupMembershipRepository> findByUserGroup_id(String userGroupId);
+    List<UserGroupMembershipRepository> findByMembershipRole(String membershipRole);
     @Query("""
         select new com.example.springbootij.dto.MembershipSummary(m.group.name, m.user.username, m.role)
         from UserGroupMembership m
