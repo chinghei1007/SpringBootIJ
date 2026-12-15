@@ -1,0 +1,43 @@
+{
+  "batch": 6,
+  "timestamp": "2026-12-15T04:17:08Z",
+  "title": "Service lessons: a short plan",
+  "source": "The completed Batch 5 repository work and the learner's request for service lessons.",
+  "kind": "guide",
+  "records": [
+    {
+      "record_id": 1,
+      "batch": 6,
+      "category": "Roadmap",
+      "problem": "Plan the next lessons: repositories to services",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Where a service fits",
+          "fix": "Trace one request: a controller can ask a service, the service applies a use case and calls a repository, and the repository works with the database. Begin with QuestionnaireService, which currently has a repository field and constructor but no service annotation or methods."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Create and inject a service",
+          "fix": "Learn what @Service tells Spring, why the repository is a constructor parameter, and how an injected dependency is supplied. First exercise: make the existing QuestionnaireService available as a Spring bean; compare an answer in a later batch."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Read one record and handle missing data",
+          "fix": "Use the inherited questionnaireRepository.findById(Long). Decide what the service does when a questionnaire does not exist and when it does; keep HTTP status decisions for the controller lesson."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Write safely across relationships",
+          "fix": "Learn transaction boundaries and managed entities using the Batch 5 teacher–department unlink example. Decide what should happen when either record or their relationship is missing; then distinguish unlinking from deleting a teacher."
+        },
+        {
+          "logical_step": 5,
+          "aspect": "Rules, results and tests",
+          "fix": "Practise service tests and clear result objects. Later, decide rules for class roles, which question types require reusable option groups, and what editing a shared group means. These are open design choices, not completed implementations."
+        }
+      ],
+      "markdown": "Planning only: take one small step at a time. You can write the service exercises yourself; worked answers can follow in the next batch. No service implementation is added by this roadmap. The tracked LEARNING_TRACKER.md preserves the same outline because visualizer files are intentionally ignored by Git."
+    }
+  ]
+}

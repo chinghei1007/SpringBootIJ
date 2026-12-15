@@ -1,0 +1,283 @@
+{
+  "batch": 5,
+  "kind": "guide",
+  "timestamp": "2026-12-14T08:59:23Z",
+  "title": "Repository Practice: Results, Relationships and Deletes",
+  "source": "Review of current SpringBootIJ repository attempts and Batch 4 follow-ups",
+  "records": [
+    {
+      "record_id": 1,
+      "batch": 5,
+      "category": "Start here",
+      "problem": "Pick up from your latest repository edits",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Progress you can keep",
+          "fix": "TeacherRepository.findByUser_Id(Long) follows Teacher.user.id and uses Optional for the unique teacher/user link. QuestionRepository.findByQuestionType(QuestionType) and findByQuestionnaire(Questionnaire) also use the matching entity types. These individual shapes work in an isolated H2 check."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Verified in the project",
+          "fix": "The membership entity type and the remaining repository declarations were corrected. The full Spring application context now starts in the H2 test, alongside repository and entity/schema tests."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "How to use this batch",
+          "fix": "Read the short lessons in order. Full examples answer the earlier Batch 4 exercises, but they are teaching examples: compare with your work and make your own changes. LEARNING_TRACKER.md in the project root records what is open and what was carried forward."
+        }
+      ],
+      "markdown": "The repository fixes are saved in the Batch 5 backup. The test verifies H2 startup; a real MySQL configuration and migration remain separate work.",
+      "review_status": "Resolved",
+      "status_note": "Repository correction verified by the project’s H2 tests. MySQL and service work are tracked separately."
+    },
+    {
+      "record_id": 2,
+      "batch": 5,
+      "category": "Query basics",
+      "problem": "existsBy answers yes or no",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Use the exact prefix",
+          "fix": "Spring Data uses existsBy... with an s. The earlier existBy... declarations did not name the exists subject; the repositories now use existsBy and boolean results."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Choose the return type",
+          "fix": "An existsBy query returns one boolean for the whole condition. The earlier Optional<Question> existence return types were corrected. Use a find query if you need the entity."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Read the ID field",
+          "fix": "The inherited existsById takes Long for a Question. The extra existsById(Question) declaration was removed; pass the ID to the inherited method."
+        }
+      ],
+      "markdown": "[Spring Data query subjects](https://docs.spring.io/spring-data/jpa/reference/repositories/query-keywords-reference.html). An existence check does not return the matching entity. Even if its condition checks a collection of IDs, one existsBy call answers whether any row matches; for one result per ID, fetch the matches together and match them back to the input IDs. The current Student entity links to a class, not a department.",
+      "code_snippets": [
+        {
+          "title": "Examples: existence queries",
+          "file": "src/main/java/com/example/springbootij/repository/DepartmentRepository.java",
+          "placement": "Teaching examples inside the matching interfaces. Replace the similarly intended existBy declarations rather than keeping both spellings.",
+          "kind": "excerpt",
+          "code": "// DepartmentRepository: Department.departmentId is a String code\nboolean existsByDepartmentId(String departmentId);"
+        },
+        {
+          "title": "Example: an associated entity",
+          "file": "src/main/java/com/example/springbootij/repository/QuestionRepository.java",
+          "placement": "Teaching example inside QuestionRepository; Question.questionType is a QuestionType entity.",
+          "kind": "excerpt",
+          "code": "boolean existsByQuestionType(QuestionType questionType);"
+        }
+      ],
+      "review_status": "Resolved",
+      "status_note": "Repository correction verified by the project’s H2 tests. MySQL and service work are tracked separately."
+    },
+    {
+      "record_id": 3,
+      "batch": 5,
+      "category": "Questions",
+      "problem": "A question ID is not question text",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Start with the ID",
+          "fix": "Question.id is Long. JpaRepository provides findById(Long), returning Optional<Question>. The earlier overload accepting a Question was removed."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Use Containing for text",
+          "fix": "Question.questionText is String, so findByQuestionTextContaining(String) is a substring query. The earlier numeric-ID Containing experiment was removed."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Expect multiple results",
+          "fix": "The schema does not make questionText unique. Two questions can have identical text, so Optional<Question> can fail when both match; List<Question> handles zero, one or many. Your QuestionType and Questionnaire entity parameters already match their fields."
+        }
+      ],
+      "markdown": "The answer below is a minimal teaching file; the finished repository also includes additional questionnaire, option-group and existence lookups. Question.optionGroup is an OptionGroup, and there is no optionType property.",
+      "code_snippets": [
+        {
+          "title": "Worked answer: question lookups",
+          "file": "src/main/java/com/example/springbootij/repository/QuestionRepository.java",
+          "placement": "Complete teaching example for the existing file. Compare each method with your current file; this version omits the delete experiments.",
+          "kind": "full_file",
+          "code": "package com.example.springbootij.repository;\n\nimport com.example.springbootij.entity.Question;\nimport com.example.springbootij.entity.QuestionType;\nimport com.example.springbootij.entity.Questionnaire;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\nimport java.util.List;\n\npublic interface QuestionRepository extends JpaRepository<Question, Long> {\n    List<Question> findByQuestionText(String questionText);\n    List<Question> findByQuestionTextContaining(String keyword);\n    List<Question> findByQuestionType(QuestionType questionType);\n    List<Question> findByQuestionnaire(Questionnaire questionnaire);\n    List<Question> findByQuestionnaire_Id(Long questionnaireId);\n    boolean existsByQuestionType(QuestionType questionType);\n}"
+        }
+      ],
+      "review_status": "Resolved",
+      "status_note": "Repository correction verified by the project’s H2 tests. MySQL and service work are tracked separately."
+    },
+    {
+      "record_id": 4,
+      "batch": 5,
+      "category": "Classes",
+      "problem": "Answer: find all students in one class",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Follow the path",
+          "fix": "Your new ClassGroup_Id method follows Student.classGroup.id correctly. The last field, UserGroup.id, is Long, even though the variable is called classGroupId."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Choose the result",
+          "fix": "Many students can share one class. The corrected ID lookup returns List<Student>; the H2 test verifies two students and an empty result for an unknown class."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Compare your direct query",
+          "fix": "A direct findByClassGroup compares a UserGroup object; the corrected repository supports that form as well as the ID path."
+        }
+      ],
+      "markdown": "This is the worked answer to Batch 4 lesson 12. It is a complete minimal file for comparison and intentionally omits deletion; deleting all students in a class is a separate operation with a different effect.",
+      "code_snippets": [
+        {
+          "title": "Worked answer: StudentRepository.java",
+          "file": "src/main/java/com/example/springbootij/repository/StudentRepository.java",
+          "placement": "Complete teaching example for your existing file. Compare it with your attempt; this version does not include the experimental delete methods.",
+          "kind": "full_file",
+          "code": "package com.example.springbootij.repository;\n\nimport com.example.springbootij.entity.Student;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\nimport java.util.List;\n\npublic interface StudentRepository extends JpaRepository<Student, Long> {\n    List<Student> findByClassGroup_Id(Long classGroupId);\n}"
+        }
+      ],
+      "review_status": "Resolved",
+      "status_note": "Repository correction verified by the project’s H2 tests. MySQL and service work are tracked separately."
+    },
+    {
+      "record_id": 5,
+      "batch": 5,
+      "category": "Departments",
+      "problem": "Answer: find teachers in a department",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Keep your correct lookup",
+          "fix": "findByUser_Id(Long) is a valid zero-or-one teacher lookup because the reference schema makes teachers.user_id unique."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Use the mapped ID type",
+          "fix": "You corrected findByDepartments_Id to take Long. It follows Teacher.departments → Department.id and returns a List because a department may contain many teachers. Department.departmentId is a different String code."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Name the other key",
+          "fix": "Department.departmentId is a separate unique String code. If you want to search by that code instead of Department.id, the method must follow the departments → departmentId property path."
+        }
+      ],
+      "markdown": "This is the worked answer to Batch 4 lesson 14. The full teaching file omits your delete and existence experiments. Department.teachers exists, but there is no Department.students mapping; decide that model separately if needed.",
+      "code_snippets": [
+        {
+          "title": "Worked answer: TeacherRepository.java",
+          "file": "src/main/java/com/example/springbootij/repository/TeacherRepository.java",
+          "placement": "Complete teaching example for your existing file. Compare it with your current interface; it omits your delete and existence experiments.",
+          "kind": "full_file",
+          "code": "package com.example.springbootij.repository;\n\nimport com.example.springbootij.entity.Teacher;\nimport org.springframework.data.jpa.repository.JpaRepository;\n\nimport java.util.List;\nimport java.util.Optional;\n\npublic interface TeacherRepository extends JpaRepository<Teacher, Long> {\n    Optional<Teacher> findByUser_Id(Long userId);\n    List<Teacher> findByDepartments_Id(Long departmentId);\n}"
+        }
+      ],
+      "review_status": "Resolved",
+      "status_note": "Repository correction verified by the project’s H2 tests. MySQL and service work are tracked separately."
+    },
+    {
+      "record_id": 6,
+      "batch": 5,
+      "category": "Membership",
+      "problem": "Answer: memberships and class staff",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "What you have fixed",
+          "fix": "You renamed the repository and corrected its managed entity, composite ID, query paths and role parameter types. The current interface passed an isolated H2 check of the composite ID, class staff query and summary projection."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Verified in the project",
+          "fix": "The project H2 test now exercises the current membership repository, composite ID, group staff lookup and summary projection while all application repositories are available."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Read the answer",
+          "fix": "The example follows user.id and group.id, uses the MembershipRole enum, and lets the caller pass TEACHER and TEACHING_ASSISTANT for a class staff query. It retains your DTO projection. Group-type and eligibility rules still belong in a future service."
+        }
+      ],
+      "markdown": "This answers Batch 4 lessons 13, 16 and 17. Membership repository tests and the full H2 application context pass. Group-role service rules remain open.",
+      "code_snippets": [
+        {
+          "title": "Worked answer: membership repository",
+          "file": "src/main/java/com/example/springbootij/repository/UserGroupMembershipRepository.java",
+          "placement": "Complete teaching example for the renamed repository file. Compare its contents with your current file; it keeps the MembershipSummary query and uses the entity as the managed type.",
+          "kind": "full_file",
+          "code": "package com.example.springbootij.repository;\n\nimport com.example.springbootij.dto.MembershipSummary;\nimport com.example.springbootij.entity.UserGroupMembership;\nimport com.example.springbootij.entity.UserGroupMembership.MembershipRole;\nimport com.example.springbootij.entity.UserGroupMembershipId;\nimport org.springframework.data.jpa.repository.JpaRepository;\nimport org.springframework.data.jpa.repository.Query;\nimport org.springframework.data.repository.query.Param;\n\nimport java.util.Collection;\nimport java.util.List;\n\npublic interface UserGroupMembershipRepository\n        extends JpaRepository<UserGroupMembership, UserGroupMembershipId> {\n    List<UserGroupMembership> findByUser_Id(Long userId);\n    List<UserGroupMembership> findByGroup_Id(Long groupId);\n    List<UserGroupMembership> findByRole(MembershipRole role);\n    List<UserGroupMembership> findByGroup_IdAndRoleIn(Long groupId, Collection<MembershipRole> roles);\n\n    @Query(\"\"\"\n            select new com.example.springbootij.dto.MembershipSummary(m.group.name, m.user.username, m.role)\n            from UserGroupMembership m\n            where m.group.id = :groupId\n            \"\"\")\n    List<MembershipSummary> findSummariesByGroupId(@Param(\"groupId\") Long groupId);\n}"
+        }
+      ],
+      "review_status": "Resolved",
+      "status_note": "Repository correction verified by the project’s H2 tests. MySQL and service work are tracked separately."
+    },
+    {
+      "record_id": 7,
+      "batch": 5,
+      "category": "Delete",
+      "problem": "Remove one teacher from one department",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Choose the thing to remove",
+          "fix": "TeacherRepository is a repository for Teacher entities. The former deleteByDepartments_Id(Long) targeted all Teacher entities matched by a department; it did not just remove one connection, so it was removed. A method called deleteByTeacher_Department also would not match the properties on Teacher."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Use both IDs",
+          "fix": "Suppose teacher 3 belongs to departments 4 and 5. Remove teacher 3 from department 5 by loading teacher 3, then removing department 5 from teacher.getDepartments(). After the transaction, teacher 3, both departments, the teacher–4 link and other teachers’ links still exist."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "What belongs in the repository?",
+          "fix": "JpaRepository<Teacher, Long> already supplies findById(Long), which the service can use. No custom delete method is needed for unlinking. The inherited deleteById(Long) deletes a Teacher entity; the incorrect String overload was removed."
+        },
+        {
+          "logical_step": 4,
+          "aspect": "Read the worked example",
+          "fix": "The future service below returns true when it removed a link, false if that teacher was not linked to the supplied department ID, and throws if the teacher was not found. Spring’s @Transactional keeps the loaded Teacher managed, so JPA writes the relationship change at commit without an extra save. If Department.teachers is also used in the same transaction, update that inverse in-memory collection too."
+        }
+      ],
+      "markdown": "This is a preview of services: do not copy it into TeacherRepository. The department ID is the numeric Department.id, not its String departmentId code. The example needs a Spring-managed service call and non-null IDs. A false result does not distinguish an unknown department from an existing department without that link. [Spring Data JPA derived deletes](https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html#jpa.modifying-queries.derived-delete).",
+      "code_snippets": [
+        {
+          "title": "Worked example: unlink a teacher and department",
+          "file": "src/main/java/com/example/springbootij/service/TeacherDepartmentService.java",
+          "placement": "Complete teaching example for a future service file. It is not part of TeacherRepository and has not been added to your application source.",
+          "kind": "full_file",
+          "code": "package com.example.springbootij.service;\n\nimport com.example.springbootij.entity.Teacher;\nimport com.example.springbootij.repository.TeacherRepository;\nimport jakarta.persistence.EntityNotFoundException;\nimport org.springframework.stereotype.Service;\nimport org.springframework.transaction.annotation.Transactional;\n\n@Service\npublic class TeacherDepartmentService {\n    private final TeacherRepository teacherRepository;\n\n    public TeacherDepartmentService(TeacherRepository teacherRepository) {\n        this.teacherRepository = teacherRepository;\n    }\n\n    @Transactional\n    public boolean removeTeacherFromDepartment(Long teacherId, Long departmentId) {\n        Teacher teacher = teacherRepository.findById(teacherId)\n                .orElseThrow(() -> new EntityNotFoundException(\"Teacher not found: \" + teacherId));\n\n        return teacher.getDepartments()\n                .removeIf(department -> departmentId.equals(department.getId()));\n    }\n}"
+        }
+      ],
+      "review_status": "Partly open",
+      "status_note": "The misleading repository deletes were removed and unlinking was tested at the mapping level; the service use case remains for Batch 6."
+    },
+    {
+      "record_id": 8,
+      "batch": 5,
+      "category": "Next steps",
+      "problem": "Verify repositories before moving to services",
+      "fix_aspects": [
+        {
+          "logical_step": 1,
+          "aspect": "Finish the practice",
+          "fix": "Repository names, types and paths were corrected. QuestionTypeRepository now looks up a type by its unique code; OptionGroupRepository and question-option queries support reusable option sets."
+        },
+        {
+          "logical_step": 2,
+          "aspect": "Test the actual application",
+          "fix": "The project’s ./mvnw clean verify passed with the full application context and H2 tests for repository results, membership IDs, shared groups and relationship unlinking."
+        },
+        {
+          "logical_step": 3,
+          "aspect": "Continue in order",
+          "fix": "Begin the short Batch 6 service roadmap: placement, constructor injection, missing data, transactions, then policy and tests. LEARNING_TRACKER.md retains the open MySQL migration, option-group and role-policy work."
+        }
+      ],
+      "markdown": "The current H2 alignment test is not a MySQL migration or MySQL integration test. Keep the existing-data migration and cross-table policy work open until separately designed and verified.",
+      "review_status": "Resolved",
+      "status_note": "Repository correction verified by the project’s H2 tests. MySQL and service work are tracked separately."
+    }
+  ]
+}

@@ -12,8 +12,9 @@ Last reviewed: 2026-12-15. This file records the project state and the next lear
 ## Current position
 
 - The learner last explicitly reported reading through **Batch 4 lesson 11** on 2026-12-11, and later asked about **Batch 5 lessons 2 and 7**. Repository edits and questions do not prove which lessons were read.
-- Batch 5 repository corrections and H2 verification are complete. **Batch 6: service lessons** is at the planning stage; the local guide is `visualizer/batch-06-service-learning-plan.json`.
-- The project intentionally ignores `visualizer/` in Git. Batch lessons are local files; this root tracker is outside that ignore rule, but is not automatically committed or backed up.
+- Batch 5 repository corrections and H2 verification are complete. **Batch 6: service lessons** now has a short roadmap, a teaching example and suggested practice; the guide is `../coding-issue-visualizer/batch-06-service-learning-plan.json`.
+- The learner moved the lesson files to the separate `../coding-issue-visualizer/` Git repository. Those files require their own commit for backup. The old `SpringBootIJ/visualizer/` directory is intentionally Git-ignored; previously staged files there were preserved.
+- The refreshed Batch 4 file was unavailable after the visualizer files disappeared. Lessons 1–11 were restored from the saved archive; lessons 12–20 were reconstructed from the tracker and Batch 5, and are labelled as reconstructions.
 - The learner asked to finish the repository work and preserve a Batch 5 backup. Continue teaching services through small exercises; do not silently implement service exercises for the learner.
 
 ## Batch 4 → Batch 5 transfer log
@@ -28,7 +29,7 @@ Last reviewed: 2026-12-15. This file records the project state and the next lear
 
 ## Batch 5 → Batch 6 transfer log
 
-- [x] Batch 5 #7, safe teacher–department unlinking and transaction boundaries → Batch 6 #1, step 4. **Still open:** implementing and testing the service use case.
+- [x] Batch 5 #7, safe teacher–department unlinking and transaction boundaries → Batch 6 #1, step 4 and #4, step 4. **Still open:** implementing and testing the service use case.
 - [x] Batch 2 #10_1, shared option-group policy → Batch 6 #1, step 5. **Still open:** type rules, editing/versioning decisions and migration.
 - [x] Batch 2 #14–15, user roles and group membership rules → Batch 6 #1, step 5. **Still open:** agreeing and implementing service policy.
 
@@ -53,14 +54,17 @@ The completed entity design and historical findings are in Batch 1 and Batch 2. 
 - [x] Batch 2 #15 transferred to Batch 5 #6 and the service-policy stage. **Partly open:** group/membership mappings exist; class staff queries and eligibility rules remain.
 - Batch 1 #1, #2, #5 and #7 and Batch 2 #1, #2, #3, #3_1, #3_2, #4, #5, #6, #8, #9 and #11 are recorded as resolved in their historical batches. Batch 1 #3, #4, #6 and Batch 2 #7 and #10 were superseded by the newer design. Batch 1 #9 is learning/reference material.
 
-## Batch 6 service plan
+## Batch 6 service plan and practice
 
 One small lesson at a time; the learner can write exercises and see answers in a later batch.
 
-1. Place the service between the controller and repository using the existing `QuestionnaireService` placeholder.
-2. Learn `@Service`, constructor injection and Spring-managed objects; first exercise: register the placeholder as a bean.
-3. Fetch one questionnaire by ID, understand `Optional`, and choose how the service reports a missing record.
-4. Learn transactions, managed entities and safe teacher–department unlinking before implementing a write use case.
-5. Test service behavior and learn clear response objects, then decide group/role and shared-option policy with the learner.
+1. **#1 Roadmap:** place the service between controller and repository; then learn injection, missing records, transactions and service rules.
+2. **#2 Worked example:** an annotated `QuestionTypeService.getLabelByCode` was tested in an isolated H2 copy; this teaching file is not an application implementation.
+3. **#3 First exercise:** add `@Service` to the existing `QuestionnaireService` and try `getTitleById(Long)`, including a choice for missing records. Later exercises suggest a teacher list, creating and renaming; `QuestionnaireSummary` is a proposed DTO and does not yet exist.
+4. **#4 Batch 5 links:** connect the existing question, student, teacher and membership repository methods to possible service use cases; revisit the teacher–department unlink example.
+
+- [ ] Implement and test the first questionnaire service exercise. A teaching example or a transfer does not complete it.
+- [ ] Decide which additional questionnaire methods the application needs, then learn DTOs, write transactions and tests before implementing them.
+- [ ] Decide and test group/role rules and shared-option policy; these remain design choices.
 
 After services: controllers, request/response DTOs, validation and HTTP tests. Configure and validate MySQL deliberately; the reference SQL describes a fresh database, not an existing-data migration. Decide shared-option snapshots, ordering and migration separately.
