@@ -16,6 +16,7 @@ Last reviewed: 2026-12-15. This file records the project state and the next lear
 - The learner moved the lesson files to the separate `../coding-issue-visualizer/` Git repository. Those files require their own commit for backup. The old `SpringBootIJ/visualizer/` directory is intentionally Git-ignored; previously staged files there were preserved.
 - The refreshed Batch 4 file was unavailable after the visualizer files disappeared. Lessons 1–11 were restored from the saved archive; lessons 12–20 were reconstructed from the tracker and Batch 5, and are labelled as reconstructions.
 - The learner asked to finish the repository work and preserve a Batch 5 backup. Continue teaching services through small exercises; do not silently implement service exercises for the learner.
+- The learner has started `QuestionnaireService`: `@Service` and constructor injection are present, and three list methods have been attempted. An isolated compile of the reviewed file failed on its `| {}` and detached `.orElseThrow` syntax; list handling and missing returns still need the learner's attention. Batch 6 #5 provides a tested comparison without modifying the learner's file.
 
 ## Batch 4 → Batch 5 transfer log
 
@@ -38,7 +39,7 @@ Last reviewed: 2026-12-15. This file records the project state and the next lear
 - [x] Corrected query paths, ID and enum types, existence method spelling and result cardinalities across the repositories. Removed misleading bulk-delete experiments; inherited `deleteById(Long)` deletes an entity and must not be confused with unlinking. Batch 5 #2–5 and #7.
 - [x] Added `QuestionTypeRepository` for unique-code lookup and `OptionGroupRepository`/option-group queries for reusable sets. Batch 2 #3_3; Batch 4 #9; Batch 5 #3 and #8.
 - [x] Tested the current membership repository, composite ID, teacher/assistant role queries and summary projection against H2 as part of the project's repository test. Batch 5 #6.
-- [x] `./mvnw clean verify` passed on 2026-12-15: full Spring context, H2 repository queries, a teacher–department unlink check and the separate reference-schema alignment test. This is not a MySQL verification.
+- [x] `./mvnw clean verify` passed for the Batch 5 snapshot on 2026-12-15: full Spring context, H2 repository queries, a teacher–department unlink check and the separate reference-schema alignment test. This is not a MySQL verification. Subsequent service edits currently prevent compilation.
 - [ ] Implement and test the actual teacher–department unlink service and decide entity-delete policies. The Batch 5 example and repository-level relationship test do not implement this use case. Batch 6 #1, step 4.
 - Batch 5 #2 follow-up: the learner asked how to check many students and return a boolean per ID. `Student.classGroup` supports a class-based example; a student–department relationship is not currently mapped and would need a design decision before a department query can be implemented.
 
@@ -60,10 +61,11 @@ One small lesson at a time; the learner can write exercises and see answers in a
 
 1. **#1 Roadmap:** place the service between controller and repository; then learn injection, missing records, transactions and service rules.
 2. **#2 Worked example:** an annotated `QuestionTypeService.getLabelByCode` was tested in an isolated H2 copy; this teaching file is not an application implementation.
-3. **#3 First exercise:** add `@Service` to the existing `QuestionnaireService` and try `getTitleById(Long)`, including a choice for missing records. Later exercises suggest a teacher list, creating and renaming; `QuestionnaireSummary` is a proposed DTO and does not yet exist.
+3. **#3 First exercise:** `@Service` is now present in the source. Fix the attempted list methods and try `getTitleById(Long)`, including a choice for missing records. Later exercises suggest creating and renaming; `QuestionnaireSummary` is a proposed DTO and does not yet exist.
 4. **#4 Batch 5 links:** connect the existing question, student, teacher and membership repository methods to possible service use cases; revisit the teacher–department unlink example.
+5. **#5 Current service review:** compare `List` with `Optional`, the user's attempted read methods and an isolated H2-tested read-only example. Creation and renaming remain guided exercises.
 
-- [ ] Implement and test the first questionnaire service exercise. A teaching example or a transfer does not complete it.
+- [ ] Correct and test the current questionnaire list methods and the first questionnaire service exercise. The tested comparison file is teaching material; it has not been applied to the learner's source.
 - [ ] Decide which additional questionnaire methods the application needs, then learn DTOs, write transactions and tests before implementing them.
 - [ ] Decide and test group/role rules and shared-option policy; these remain design choices.
 
