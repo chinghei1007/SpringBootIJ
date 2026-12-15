@@ -1,6 +1,6 @@
 # SpringBootIJ learning tracker
 
-Last reviewed: 2026-12-14. This file records the project state and the next learning steps so they remain available after a conversation is compacted.
+Last reviewed: 2026-12-15. This file records the project state and the next learning steps so they remain available after a conversation is compacted.
 
 ## How to keep this accurate
 
@@ -11,7 +11,7 @@ Last reviewed: 2026-12-14. This file records the project state and the next lear
 
 ## Current position
 
-- The learner last explicitly reported reading through **Batch 4 lesson 11** on 2026-12-11, and later asked about **Batch 5 lesson 2**. Repository edits and questions do not prove which lessons were read.
+- The learner last explicitly reported reading through **Batch 4 lesson 11** on 2026-12-11, and later asked about **Batch 5 lessons 2 and 7**. Repository edits and questions do not prove which lessons were read.
 - The current stage is **Batch 5: repository practice**. The guide is `visualizer/batch-05-repository-practice-guide.json` and the visualizer is normally available at `http://127.0.0.1:4199/` when its server is running.
 - The project intentionally ignores `visualizer/` in Git. Batch lessons are local files; this root tracker is outside that ignore rule, but is not automatically committed or backed up.
 - The learner writes the application repository solutions. Full code examples in a batch are for comparison; do not silently replace the learner's in-progress files.
@@ -29,16 +29,17 @@ Last reviewed: 2026-12-14. This file records the project state and the next lear
 ## Implementation status at the last review
 
 - [x] `TeacherRepository.findByUser_Id(Long)` has the appropriate path and zero-or-one result shape; verified as an individual query in an isolated H2 probe. This does not establish that the whole repository starts.
+- [x] `TeacherRepository.findByDepartments_Id(Long)` now uses the numeric department ID type and returns a list; the same query shape was exercised in an isolated H2 probe.
 - [x] `QuestionRepository.findByQuestionType(QuestionType)` and `findByQuestionnaire(Questionnaire)` use entity-valued parameters matching their fields; exercised in an isolated H2 probe.
-- [x] The membership interface has been renamed `UserGroupMembershipRepository`, names `UserGroupMembershipId` as its second generic argument, and `dto/MembershipSummary.java` exists with the projection fields. The interface still incorrectly names itself as the managed entity, so the repository is **not** finished.
+- [x] The current `UserGroupMembershipRepository` uses the entity and composite ID types. Its composite ID lookup, class staff query and summary projection passed an isolated H2 probe using the learner's current interface. The full application context has not been verified.
 - [x] The current entity/reference-schema alignment test passes in H2 MySQL mode, including the reusable option-group mapping. This is not MySQL verification.
-- [ ] Correct the renamed membership repository's managed entity type; review its user, group and role paths and test the composite ID and class staff query. See Batch 5 #6.
+- [ ] Verify the membership repository as part of the full application and add project-level tests for its composite ID, class staff and projection queries. See Batch 5 #6.
 - [ ] Use `existsBy...` with an appropriate boolean result; correct the current `existBy...` spelling, the `Optional<Question>` existence methods, and the `existsById(Question)` parameter. One department method and the latter question method now return boolean, but still need those corrections. See Batch 5 #2.
 - Batch 5 #2 follow-up: the learner asked how to check many students and return a boolean per ID. `Student.classGroup` supports a class-based example; a student–department relationship is not currently mapped and would need a design decision before a department query can be implemented.
-- [ ] Use the actual primary-key type and result cardinality: `Student.classGroup.id` and `Department.id` are `Long`; a class may contain many students. See Batch 5 #3–5.
+- [ ] Use the actual primary-key type and result cardinality in the remaining repositories: `Student.classGroup.id` and `Department.id` are `Long`; a class may contain many students. The teacher-by-department lookup has been corrected. See Batch 5 #3–5.
 - [ ] Review `QuestionRepository` ID overloads, non-unique question text, numeric `Containing`, and nonexistent `optionType`; retain the valid entity-valued lookups. See Batch 5 #3.
 - [ ] Review the remaining `DepartmentRepository`, `UserRepository`, `UserGroupRepository`, `QuestionnaireRepository`, and `QuestionOptionRepository` paths, ID overloads and result types. Some methods in these files were not changed in the latest attempt. See Batch 5 #2, #3, #7 and #8.
-- [ ] Decide which delete use cases are needed and distinguish deleting a teacher or student from removing a relationship. Test the intended deletion scope and transaction. See Batch 5 #7.
+- [ ] Decide which delete use cases are needed and distinguish deleting a teacher or student from removing a relationship. `TeacherRepository.deleteByDepartments_Id` targets teachers, and its `deleteById(String)` overload uses the wrong ID type. Batch 5 #7 now includes a teaching-only service for unlinking one teacher and department, tested separately; the application implementation and project tests remain open.
 - [ ] Create and test the `QuestionTypeRepository` exercise when ready; `QuestionType` and its accessors exist, but the repository is not currently present. Batch 2 #3_3; Batch 4 #9; Batch 5 #8.
 - [ ] Run `./mvnw verify` after correcting the repositories and add meaningful repository tests for no matches, multiple matches, membership IDs and deletion. The clean build on 2026-12-14 failed at `repository.UserGroupMembership` being an unmanaged type; another error may appear first on a later run.
 
