@@ -16,5 +16,6 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     List<Question> findByOptionGroup_Id(Long optionGroupId);
     boolean existsByQuestionType(QuestionType questionType);
     boolean existsByQuestionnaire(Questionnaire questionnaire);
-    List<Question> findByUserId(long userId);
+    List<Question> findByAuthors_Author_UserId(String userId);
+
 }

@@ -12,11 +12,12 @@ Last reviewed: 2026-12-17. This file records the project state and the next lear
 ## Current position
 
 - The learner last explicitly reported reading through **Batch 4 lesson 11** on 2026-12-11, and later asked about **Batch 5 lessons 2 and 7**. Repository edits and questions do not prove which lessons were read.
-- Batch 5 repository corrections and H2 verification are complete. **Batch 6: service lessons** now has a short roadmap, a teaching example and suggested practice; the guide is `../coding-issue-visualizer/batch-06-service-learning-plan.json`.
+- Batch 5 repository corrections and H2 verification are complete. **Batch 6: service lessons** has a short roadmap, a teaching example and suggested practice; the guide is `../coding-issue-visualizer/batch-06-service-learning-plan.json`. **Batch 7: service coverage** records the current compile status, the recommended 9-service map, which services to merge and the next exercises; the guide is `../coding-issue-visualizer/batch-07-service-coverage-and-next-services.json`.
 - The learner moved the lesson files to the separate `../coding-issue-visualizer/` Git repository. Those files require their own commit for backup. The old `SpringBootIJ/visualizer/` directory is intentionally Git-ignored; previously staged files there were preserved.
 - The refreshed Batch 4 file was unavailable after the visualizer files disappeared. Lessons 1–11 were restored from the saved archive; lessons 12–20 were reconstructed from the tracker and Batch 5, and are labelled as reconstructions.
 - The learner asked to finish the repository work and preserve a Batch 5 backup. Continue teaching services through small exercises; do not silently implement service exercises for the learner.
-- The learner has started `QuestionnaireService`: `@Service` and constructor injection are present, and three list methods have been attempted. An isolated compile of the reviewed file failed on its `| {}` and detached `.orElseThrow` syntax; list handling and missing returns still need the learner's attention. Batch 6 #5 provides a tested comparison without modifying the learner's file. The learner's follow-up about several matches versus a missing record is recorded in Batch 6 #5_1 with two teaching excerpts; it has not been applied to the learner's source.
+- The learner has added `QuestionTypeService`, `QuestionService` and `UserService`, and changed `User`/`Questionnaire` and the reference schema. On 2026-12-17 a direct javac compile of `src/main/java` reported **10 errors, all in `QuestionnaireService`** (static repository calls, invalid `!` checks, nonexistent `QuestionnaireRepository.create`, `Optional`/`List` mismatches and a missing return). `QuestionService`, `QuestionTypeService` and `UserService` compile, but `UserService` lacks `@Service`, its methods are package-private, and it is not a bean yet. The questionnaire authorship change (commit 99aee94) removed `Questionnaire.teacher`, while `QuestionnaireRepository.findByTeacher_Id`, the reference schema's `teacher_id`/`questionnaire_authors` DDL and the tests still assume that relationship; this will block context startup even after the compile errors are fixed. Batch 7 records the fixes and the recommended service set; none of those fixes have been applied to the learner's source.
+- The learner previously started `QuestionnaireService`; Batch 6 #5 provided a tested read-method comparison without modifying the learner's file. The follow-up about several matches versus a missing record is recorded in Batch 6 #5_1 with two teaching excerpts; it has not been applied to the learner's source.
 
 ## Batch 4 → Batch 5 transfer log
 
@@ -39,7 +40,8 @@ Last reviewed: 2026-12-17. This file records the project state and the next lear
 - [x] Corrected query paths, ID and enum types, existence method spelling and result cardinalities across the repositories. Removed misleading bulk-delete experiments; inherited `deleteById(Long)` deletes an entity and must not be confused with unlinking. Batch 5 #2–5 and #7.
 - [x] Added `QuestionTypeRepository` for unique-code lookup and `OptionGroupRepository`/option-group queries for reusable sets. Batch 2 #3_3; Batch 4 #9; Batch 5 #3 and #8.
 - [x] Tested the current membership repository, composite ID, teacher/assistant role queries and summary projection against H2 as part of the project's repository test. Batch 5 #6.
-- [x] `./mvnw clean verify` passed for the Batch 5 snapshot on 2026-12-15: full Spring context, H2 repository queries, a teacher–department unlink check and the separate reference-schema alignment test. This is not a MySQL verification. Subsequent service edits currently prevent compilation.
+- [x] `./mvnw clean verify` passed for the Batch 5 snapshot on 2026-12-15: full Spring context, H2 repository queries, a teacher–department unlink check and the separate reference-schema alignment test. This is not a MySQL verification. Subsequent service edits currently prevent compilation; a javac check on 2026-12-17 found 10 errors in `QuestionnaireService`.
+- [ ] Resolve the questionnaire ownership model (teacher association versus authors) and align `Questionnaire`, `QuestionnaireRepository`, `schema.sql`, `QuestionnaireService` and both test classes. The fresh schema has DDL typos in `questionnaire_authors` and an unmapped `questionnaires.teacher_id`. Batch 7 #4.
 - [ ] Implement and test the actual teacher–department unlink service and decide entity-delete policies. The Batch 5 example and repository-level relationship test do not implement this use case. Batch 6 #1, step 4.
 - Batch 5 #2 follow-up: the learner asked how to check many students and return a boolean per ID. `Student.classGroup` supports a class-based example; a student–department relationship is not currently mapped and would need a design decision before a department query can be implemented.
 
@@ -72,3 +74,10 @@ One small lesson at a time; the learner can write exercises and see answers in a
 - [ ] Decide and test group/role rules and shared-option policy; these remain design choices.
 
 After services: controllers, request/response DTOs, validation and HTTP tests. Configure and validate MySQL deliberately; the reference SQL describes a fresh database, not an existing-data migration. Decide shared-option snapshots, ordering and migration separately.
+
+## Batch 7 service coverage plan
+
+- [x] Recorded in Batch 7: the current compile/wiring status, a repository-to-service map (11 repositories, 9 services), the merge decisions (options inside `OptionGroupService`, membership inside `UserGroupService`) and the next service exercises.
+- [ ] Fix `QuestionnaireService` and annotate/expose `UserService`. Batch 7 #2–3.
+- [ ] Align the questionnaire teacher/authors model across entity, repository, schema and tests. Batch 7 #4.
+- [ ] After the build is green again, add the five new services in order and test each: `TeacherService` (including the transactional unlink exercise) and `StudentService`; `DepartmentService`; `OptionGroupService` (with `QuestionOptionRepository`); `UserGroupService` (with `UserGroupMembershipRepository`). Batch 7 #5–8.
