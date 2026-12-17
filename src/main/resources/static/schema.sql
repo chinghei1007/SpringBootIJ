@@ -13,6 +13,8 @@ USE school_db;
 CREATE TABLE users (
     id            BIGINT AUTO_INCREMENT PRIMARY KEY,
     username      VARCHAR(100) NOT NULL UNIQUE,
+    user_id       VARCHAR(100) NOT NULL UNIQUE,
+    user_label    VARCHAR(150) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     role          ENUM('ADMIN','TEACHER','STUDENT') NOT NULL,
     created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -102,6 +104,17 @@ CREATE TABLE questionnaires (
 
 CREATE INDEX idx_questionnaires_teacher ON questionnaires(teacher_id);
 
+CREATE TABLE questionnaire_authors (
+    questionnaire_id    BIGINT NOT NULL,
+    author_user_id      BIGINT NO NULL,
+    author_role         ENUM('AUTHOR', 'COAUTHOR') NOT NULL DEFAULT 'AUTHOR',
+    PRIMARY KEY (questionnaire_id, author_user_id),
+    KEY idx_questionnaire_authors_user (author_user_id, questionnaire_id),
+    CONSTRAINT fk_questionnaire_authors_questionnaire
+        FOREIGN KEY (questionnaire_id) REFERENCES questionnaires(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utfmb4;
+)
+
 -- Lookup rows are database data, not Java enum constants. Their ids are
 -- generated; use the unique code to find a type without assuming its id.
 CREATE TABLE question_types (
@@ -143,6 +156,18 @@ CREATE TABLE questions (
 
 CREATE INDEX idx_questions_questionnaire ON questions(questionnaire_id);
 CREATE INDEX idx_questions_option_group ON questions(option_group_id);
+
+CREATE TABLE question_authors (
+    question_id      BIGINT NOT NULL,
+    author_user_id   BIGINT NOT NULL,
+    author_role      ENUM('AUTHOR','COAUTHOR') NOT NULL DEFAULT 'AUTHOR',
+    PRIMARY KEY (question_id, author_user_id),
+    KEY idx_question_authors_user (author_user_id, question_id),
+    CONSTRAINT fk_question_authors_question
+        FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE,
+    CONSTRAINT fk_question_authors_user
+        FOREIGN KEY (author_user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ─────────────────────────────────────────────────────────────
 -- 7. question_options  (owned by reusable option groups)

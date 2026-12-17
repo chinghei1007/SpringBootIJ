@@ -1,6 +1,6 @@
 # SpringBootIJ learning tracker
 
-Last reviewed: 2026-12-15. This file records the project state and the next learning steps so they remain available after a conversation is compacted.
+Last reviewed: 2026-12-17. This file records the project state and the next learning steps so they remain available after a conversation is compacted.
 
 ## How to keep this accurate
 
@@ -16,7 +16,7 @@ Last reviewed: 2026-12-15. This file records the project state and the next lear
 - The learner moved the lesson files to the separate `../coding-issue-visualizer/` Git repository. Those files require their own commit for backup. The old `SpringBootIJ/visualizer/` directory is intentionally Git-ignored; previously staged files there were preserved.
 - The refreshed Batch 4 file was unavailable after the visualizer files disappeared. Lessons 1–11 were restored from the saved archive; lessons 12–20 were reconstructed from the tracker and Batch 5, and are labelled as reconstructions.
 - The learner asked to finish the repository work and preserve a Batch 5 backup. Continue teaching services through small exercises; do not silently implement service exercises for the learner.
-- The learner has started `QuestionnaireService`: `@Service` and constructor injection are present, and three list methods have been attempted. An isolated compile of the reviewed file failed on its `| {}` and detached `.orElseThrow` syntax; list handling and missing returns still need the learner's attention. Batch 6 #5 provides a tested comparison without modifying the learner's file.
+- The learner has started `QuestionnaireService`: `@Service` and constructor injection are present, and three list methods have been attempted. An isolated compile of the reviewed file failed on its `| {}` and detached `.orElseThrow` syntax; list handling and missing returns still need the learner's attention. Batch 6 #5 provides a tested comparison without modifying the learner's file. The learner's follow-up about several matches versus a missing record is recorded in Batch 6 #5_1 with two teaching excerpts; it has not been applied to the learner's source.
 
 ## Batch 4 → Batch 5 transfer log
 
@@ -64,8 +64,10 @@ One small lesson at a time; the learner can write exercises and see answers in a
 3. **#3 First exercise:** `@Service` is now present in the source. Fix the attempted list methods and try `getTitleById(Long)`, including a choice for missing records. Later exercises suggest creating and renaming; `QuestionnaireSummary` is a proposed DTO and does not yet exist.
 4. **#4 Batch 5 links:** connect the existing question, student, teacher and membership repository methods to possible service use cases; revisit the teacher–department unlink example.
 5. **#5 Current service review:** compare `List` with `Optional`, the user's attempted read methods and an isolated H2-tested read-only example. Creation and renaming remain guided exercises.
+6. **#5_1 Lists, missing records and optional parent checks:** a follow-up to #5; keep `List` for collection queries, use `Optional` for one required questionnaire, and check `TeacherRepository` separately if a missing teacher must be reported.
 
 - [ ] Correct and test the current questionnaire list methods and the first questionnaire service exercise. The tested comparison file is teaching material; it has not been applied to the learner's source.
+- [x] Batch 6 #5_1 records the guidance and two labeled service excerpts for the list-versus-required-record follow-up. **Still open:** the learner applies the guidance to `QuestionnaireService` and tests the behavior.
 - [ ] Decide which additional questionnaire methods the application needs, then learn DTOs, write transactions and tests before implementing them.
 - [ ] Decide and test group/role rules and shared-option policy; these remain design choices.
 

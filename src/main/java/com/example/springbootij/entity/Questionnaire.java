@@ -20,9 +20,13 @@ public class Questionnaire {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "teacher_id", nullable = false)
-    private Teacher teacher;
+    @Builder.Default
+    @OneToMany(mappedBy = "questionnaire", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<QuestionnaireAuthor> authors = new ArrayList<>();
+    public void AddAuthor(QuestionnaireAuthor author){
+        authors.add(author);
+        author.setQuestionnaire(this);
+    }
 
     @Setter(AccessLevel.NONE)
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)

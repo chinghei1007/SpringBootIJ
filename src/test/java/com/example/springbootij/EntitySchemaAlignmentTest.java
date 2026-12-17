@@ -50,9 +50,9 @@ class EntitySchemaAlignmentTest {
         try (SessionFactory factory = metadata(registry).buildMetadata().buildSessionFactory();
              Session session = factory.openSession()) {
             var transaction = session.beginTransaction();
-            User teacherUser = new User("teacher", "hash", User.UserRole.TEACHER);
-            User assistantUser = new User("assistant", "hash", User.UserRole.TEACHER);
-            User studentUser = new User("student", "hash", User.UserRole.STUDENT);
+            User teacherUser = new User("teacher", "T001", "Teacher One", "hash", User.UserRole.TEACHER);
+            User assistantUser = new User("assistant", "T002", "Assistant Two", "hash", User.UserRole.TEACHER);
+            User studentUser = new User("student", "S001", "Student One", "hash", User.UserRole.STUDENT);
             session.persist(teacherUser);
             session.persist(assistantUser);
             session.persist(studentUser);
@@ -130,6 +130,8 @@ class EntitySchemaAlignmentTest {
             assertThat(session.createQuery("select count(t) from Department d join d.teachers t where d.departmentId = :code", Long.class)
                     .setParameter("code", "MATH").getSingleResult()).isEqualTo(2);
             assertThat(session.find(Student.class, studentId).getClassGroup().getId()).isEqualTo(classAId);
+            assertThat(session.find(User.class, teacherUserId).getUserId()).isEqualTo("T001");
+            assertThat(session.find(User.class, teacherUserId).getUserLabel()).isEqualTo("Teacher One");
             assertThat(session.find(UserGroup.class, generalGroupId).getGroupType()).isEqualTo(UserGroup.GroupType.GENERAL);
             UserGroupMembership defaultMembership = session.find(UserGroupMembership.class,
                     new UserGroupMembershipId(generalGroupId, assistantUser.getId()));

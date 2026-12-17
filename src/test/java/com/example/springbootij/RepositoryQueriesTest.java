@@ -45,11 +45,11 @@ class RepositoryQueriesTest {
     void createFixture() {
         // Hibernate's test-generated schema does not include the reference SQL timestamp defaults.
         entityManager.createNativeQuery("""
-                insert into users(username, password_hash, role, created_at) values
-                ('teacher', 'x', 'TEACHER', current_timestamp),
-                ('assistant', 'x', 'TEACHER', current_timestamp),
-                ('student', 'x', 'STUDENT', current_timestamp),
-                ('student2', 'x', 'STUDENT', current_timestamp)
+                insert into users(username, user_id, user_label, password_hash, role, created_at) values
+                ('teacher', 'T001', 'Teacher One', 'x', 'TEACHER', current_timestamp),
+                ('assistant', 'T002', 'Assistant Two', 'x', 'TEACHER', current_timestamp),
+                ('student', 'S001', 'Student One', 'x', 'STUDENT', current_timestamp),
+                ('student2', 'S002', 'Student Two', 'x', 'STUDENT', current_timestamp)
                 """).executeUpdate();
         teacherUser = user("teacher");
         assistantUser = user("assistant");
@@ -123,8 +123,13 @@ class RepositoryQueriesTest {
     void findsStudentsAndMembershipsWithTheirActualIdsAndRoles() {
         assertThat(users.findByUsername("teacher")).get().extracting(User::getId).isEqualTo(teacherUser.getId());
         assertThat(users.findByUsername("missing")).isEmpty();
+        assertThat(users.findByUserId("T001")).get().extracting(User::getUsername).isEqualTo("teacher");
+        assertThat(users.findByUserId("missing")).isEmpty();
+        assertThat(users.findByUserLabel("Student One")).extracting(User::getId).containsExactly(studentUser.getId());
         assertThat(users.findByRole(User.UserRole.STUDENT)).hasSize(2);
         assertThat(users.existsByUsername("teacher")).isTrue();
+        assertThat(users.existsByUserId("T001")).isTrue();
+        assertThat(users.existsByUserId("missing")).isFalse();
         assertThat(students.findByUser_Id(studentUser.getId())).get().extracting(Student::getId)
                 .isEqualTo(student.getId());
         assertThat(students.findByClassGroup_Id(classGroup.getId())).hasSize(2);
