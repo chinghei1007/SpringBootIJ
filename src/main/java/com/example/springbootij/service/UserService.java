@@ -3,6 +3,7 @@ package com.example.springbootij.service;
 
 import com.example.springbootij.entity.User;
 import com.example.springbootij.repository.UserRepository;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +16,8 @@ import java.util.Optional;
 //    boolean existsByUsername(String username);
 //    boolean existsByUserId(String userId);
 //}
+
+@Service
 public class UserService {
     private final UserRepository userRepository;
     public UserService(UserRepository userRepository) {

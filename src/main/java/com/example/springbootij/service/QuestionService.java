@@ -27,7 +27,7 @@ public class QuestionService {
         this.questionRepository = questionRepository;
     }
 
-    public List<Question> getQueestionByText(String questionText) {
+    public List<Question> getQuestionByText(String questionText) {
         return questionRepository.findByQuestionText(questionText);
     }
 
