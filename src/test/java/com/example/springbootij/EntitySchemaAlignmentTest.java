@@ -216,6 +216,8 @@ class EntitySchemaAlignmentTest {
                 .addAnnotatedClass(UserGroupMembership.class).addAnnotatedClass(Student.class)
                 .addAnnotatedClass(QuestionType.class).addAnnotatedClass(Questionnaire.class)
                 .addAnnotatedClass(Question.class).addAnnotatedClass(OptionGroup.class)
-                .addAnnotatedClass(QuestionOption.class);
+                .addAnnotatedClass(QuestionOption.class)
+                .addAnnotatedClass(QuestionnaireAuthor.class)
+                .addAnnotatedClass(QuestionAuthor.class);
     }
 }

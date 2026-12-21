@@ -106,14 +106,14 @@ CREATE INDEX idx_questionnaires_teacher ON questionnaires(teacher_id);
 
 CREATE TABLE questionnaire_authors (
     questionnaire_id    BIGINT NOT NULL,
-    author_user_id      BIGINT NO NULL,
+    author_user_id      BIGINT NOT NULL,
     author_role         ENUM('AUTHOR', 'COAUTHOR') NOT NULL DEFAULT 'AUTHOR',
     PRIMARY KEY (questionnaire_id, author_user_id),
     KEY idx_questionnaire_authors_user (author_user_id, questionnaire_id),
     CONSTRAINT fk_questionnaire_authors_questionnaire
         FOREIGN KEY (questionnaire_id) REFERENCES questionnaires(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utfmb4;
-)
+
 
 -- Lookup rows are database data, not Java enum constants. Their ids are
 -- generated; use the unique code to find a type without assuming its id.

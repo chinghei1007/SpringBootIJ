@@ -10,10 +10,7 @@ import jakarta.persistence.Transient;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class QuestionnaireService {
@@ -84,31 +81,92 @@ public class QuestionnaireService {
         return questionnaireRepository.save(questionnaire);
     }
 
-    public Questionnaire replaceQuestionnaireQuestions(Long questionnaireId, List<Question> replacementQuestionIdList){
-        if (questionnaireId == null || replacementQuestionIdList == null ){
-            throw new IllegalArgumentException("questionnaireId and replacementQuestionIdList are required");
+    @Transactional
+    public Questionnaire replaceQuestionnaireQuestions(
+            Long questionnaireId, List<Question> incomingQuestions) {
+
+        if (questionnaireId == null || incomingQuestions == null) {
+            throw new IllegalArgumentException("questionnaireId and questions are required");
         }
-        Questionnaire questionnaire = questionnaireRepository.findById(questionnaireId).orElseThrow(() -> new EntityNotFoundException("Questionnaire not found: " + questionnaireId));
 
-        List<Question> replacement = new ArrayList<>(replacementQuestionIdList);
+        Questionnaire questionnaire = questionnaireRepository.findById(questionnaireId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Questionnaire not found: " + questionnaireId));
 
-        for (Question question : replacementQuestionIdList){
-            if (question == null || question.getId() != null){
-                throw new IllegalArgumentException("Replacement question must be Questions that does not exist");
+        Map<Long, Question> currentById = new HashMap<>();
+        for (Question current : questionnaire.getQuestions()) {
+            currentById.put(current.getId(), current);
+        }
 
+        List<Question> finalQuestions = new ArrayList<>();
+        Set<Long> seenIds = new HashSet<>();
+
+        for (int i = 0; i < incomingQuestions.size(); i++) {
+            Question incoming = incomingQuestions.get(i);
+
+            if (incoming == null) {
+                throw new IllegalArgumentException("Question cannot be null");
             }
+
+            Question target;
+
+            if (incoming.getId() == null) {
+                target = incoming;
+            } else {
+                if (!seenIds.add(incoming.getId())) {
+                    throw new IllegalArgumentException(
+                            "Duplicate question id: " + incoming.getId());
+                }
+
+                target = currentById.get(incoming.getId());
+
+                if (target == null) {
+                    throw new IllegalArgumentException(
+                            "Question does not belong to this questionnaire: "
+                                    + incoming.getId());
+                }
+
+                target.setQuestionText(incoming.getQuestionText());
+                target.setQuestionType(incoming.getQuestionType());
+                target.setOptionGroup(incoming.getOptionGroup());
+            }
+
+            target.setOrderIndex(i);
+            finalQuestions.add(target);
         }
 
         questionnaire.getQuestions().clear();
-        for (int i = 0; i < replacements.size(); i++) {
-            Question question = replacements.get(i);
-            question.setOrderIndex(i);
+        for (Question question : finalQuestions) {
             questionnaire.addQuestion(question);
         }
 
         return questionnaireRepository.save(questionnaire);
-
     }
+//    public Questionnaire replaceQuestionnaireQuestions(Long questionnaireId, List<Question> replacementQuestionIdList){
+//        if (questionnaireId == null || replacementQuestionIdList == null ){
+//            throw new IllegalArgumentException("questionnaireId and replacementQuestionIdList are required");
+//        }
+//        Questionnaire questionnaire = questionnaireRepository.findById(questionnaireId).orElseThrow(() -> new EntityNotFoundException("Questionnaire not found: " + questionnaireId));
+//
+//        List<Question> replacement = new ArrayList<>(replacementQuestionIdList);
+//
+//        for (Question question : replacementQuestionIdList){
+//            if (question == null || question.getId() != null){
+//                throw new IllegalArgumentException("Replacement question must be Questions that does not exist");
+//
+//            }
+//        }
+//
+//        questionnaire.getQuestions().clear();
+//        for (int i = 0; i < replacements.size(); i++) {
+//            Question question = replacements.get(i);
+//            question.setOrderIndex(i);
+//            questionnaire.addQuestion(question);
+//        }
+//
+//        return questionnaireRepository.save(questionnaire);
+//
+//    }
 
     @Transactional
     public Questionnaire upsertQuestionnaireQuestions(
@@ -152,8 +210,8 @@ public class QuestionnaireService {
         return questionnaireRepository.save(questionnaire);
     }
 
-    private List<Questionnaire> existsQuestionnaireById(Long questionnaireId){
+    private boolean existsQuestionnaireById(Long questionnaireId){
         if (questionnaireId == null){throw new EntityNotFoundException("Questionnaire id is null");}
-        return questionnaireRepository.findByTeacher_Id(questionnaireId);
+        return questionnaireRepository.existsById(questionnaireId);
     }
 }

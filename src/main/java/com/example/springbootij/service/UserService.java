@@ -24,27 +24,28 @@ public class UserService {
         this.userRepository = userRepository;
     }
 
-    Optional<User> findUsername(String username) {
+    public Optional<User> findByUsername(String username) {
         return userRepository.findByUsername(username);
     }
 
-    Optional<User> findByUserId(String userId) {
+    public Optional<User> findByUserId(String userId) {
         return userRepository.findByUserId(userId);
     }
 
-    List<User> findByUserLabel(String userLabel) {
+    public  List<User> findByUserLabel(String userLabel) {
         return userRepository.findByUserLabel(userLabel);
     }
 
-    List<User> findByRole(String role) {
-        return userRepository.findByRole(User.UserRole.valueOf(role));
-    }
+//    public List<User> findByRole(String role) {
+//        return userRepository.findByRole(User.UserRole.valueOf(role));
+//    }
+    public List<User> findByRole(User.UserRole role) { return userRepository.findByRole(role);}
 
-    boolean checkIfUsernameExists(String username) {
+    public boolean checkIfUsernameExists(String username) {
         return userRepository.existsByUsername(username);
     }
 
-    boolean checkIfUserIdExists(String userId) {
+    public boolean checkIfUserIdExists(String userId) {
         return userRepository.existsByUserId(userId);
     }
 }
