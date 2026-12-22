@@ -29,7 +29,7 @@ public class DepartmentService {
     public List<Department> getAllDepartments() {return departmentRepository.findAll();}
     public List<Department> getDepartmentByLabelIncluding(String departmentLabelSnippet) {return departmentRepository.findByDepartmentLabelContaining(departmentLabelSnippet);}
     public List<Department> getDistinctDepartmentsByTeacherId(Long teacherId) {return departmentRepository.findDistinctByTeachers_Id(teacherId);}
-    public boolean existsByDepartmentId(Long departmentId) {return departmentRepository.existsById(departmentId);}
+    public boolean existsById(Long departmentId) {return departmentRepository.existsById(departmentId);}
     public boolean existsByDepartmentLabel(String departmentLabel) {return departmentRepository.existsByDepartmentLabel(departmentLabel);}
     public boolean existsDepartmentByLabelContaining(String departmentLabelSnippet) {return departmentRepository.existsByDepartmentLabelContaining(departmentLabelSnippet);}
 
@@ -60,8 +60,4 @@ public class DepartmentService {
         department.setDepartmentLabel(newLabel);
         return departmentRepository.save(department);
     }
-    // currently i am still just seeing that how to call the repository directly, but i am still not sure how to build a new department myself, currerntly i just know that adding trasactional
-    // what are some default functions from the repository or provided through JPA so that i don't need to write them myself
-    // I am seeing previously having findAll which itself does not require a seperate function
-    // also seeing that .save itself might sometimes contribute to making a new record? is that correct.
 }
