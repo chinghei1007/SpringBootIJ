@@ -56,4 +56,22 @@ public class OptionGroupService {
         return optionGroup;
     }
 
+    @Transactional
+    public OptionGroup removeOption(Long groupId, Long optionId){
+        if (groupId == null || optionId == null) {
+            throw new IllegalArgumentException("Either groupId or optionId are invalid");
+        }
+
+        OptionGroup optiongroup = optionGroupRepository.findById(groupId)
+                .orElseThrow(() -> new EntityNotFoundException("Option group not found: " + groupId));
+
+        QuestionOption questionOption = optiongroup.getOptions().stream()
+                .filter(o -> optionId.equals(o.getId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Option" + optionId + " is not in group " + groupId));
+
+        optiongroup.removeOption(questionOption);
+        return optiongroup;
+    }
+
 }
